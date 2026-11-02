@@ -1,0 +1,6 @@
+{
+  "_comment": "Edit this file (no rebuild of code needed beyond redeploy) to publish download links. Set url to an https link; null shows 'Coming soon'. Never commit binaries here.",
+  "salonApk": { "label": "Salon app (Android)", "url": null, "version": null, "sha256": null, "sizeMb": null, "updatedAt": null },
+  "customerApk": { "label": "Customer app (Android)", "url": null, "version": null, "sha256": null, "sizeMb": null, "updatedAt": null },
+  "desktop": { "label": "Desktop app (Windows, Pro plan)", "url": null, "version": null, "sha256": null, "sizeMb": null, "updatedAt": null }
+}
