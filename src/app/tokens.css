@@ -1,0 +1,100 @@
+/* Trim design tokens (generated from design-tokens.json). Light by default; dark via OS preference or [data-theme="dark"]. */
+:root {
+  --amber: #FFB808;
+  --amber-deep: #8A5F00;
+  --amber-soft: #FFF1C7;
+  --on-amber: #1A1608;
+  --on-solid: #FFFFFF;
+  --ink: #1A1608;
+  --ink-muted: #5E5640;
+  --surface: #FFFFFF;
+  --surface-warm: #FFF8E6;
+  --surface-raised: #FFFFFF;
+  --line: #E7DEC4;
+  --line-strong: #8C8266;
+  --success: #1F7A3E;
+  --success-soft: #E6F4EA;
+  --danger: #B3261E;
+  --danger-soft: #FCE8E6;
+  --info: #1D5FA8;
+  --info-soft: #E4EEF9;
+  --focus: #8A5F00;
+  --font-heading: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, sans-serif;
+  --space-0: 0px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --motion-fast: 120ms;
+  --motion-base: 200ms;
+  --motion-slow: 320ms;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --radius-pill: 999px;
+  --shadow-sm: 0 1px 2px rgba(26,22,8,.08);
+  --shadow-md: 0 4px 12px rgba(26,22,8,.10);
+  --shadow-lg: 0 12px 32px rgba(26,22,8,.14);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --amber: #FFB808;
+    --amber-deep: #FFC93D;
+    --amber-soft: #3A2C05;
+    --on-amber: #1A1608;
+    --on-solid: #14110A;
+    --ink: #F7F1E1;
+    --ink-muted: #BDB398;
+    --surface: #14110A;
+    --surface-warm: #1A160C;
+    --surface-raised: #1F1A0F;
+    --line: #3A3322;
+    --line-strong: #8F8566;
+    --success: #5CC783;
+    --success-soft: #12301E;
+    --danger: #FF8A80;
+    --danger-soft: #3A1512;
+    --info: #7DB5F0;
+    --info-soft: #102A47;
+    --focus: #FFB808;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --amber: #FFB808;
+  --amber-deep: #FFC93D;
+  --amber-soft: #3A2C05;
+  --on-amber: #1A1608;
+  --on-solid: #14110A;
+  --ink: #F7F1E1;
+  --ink-muted: #BDB398;
+  --surface: #14110A;
+  --surface-warm: #1A160C;
+  --surface-raised: #1F1A0F;
+  --line: #3A3322;
+  --line-strong: #8F8566;
+  --success: #5CC783;
+  --success-soft: #12301E;
+  --danger: #FF8A80;
+  --danger-soft: #3A1512;
+  --info: #7DB5F0;
+  --info-soft: #102A47;
+  --focus: #FFB808;
+  color-scheme: dark;
+}
+.t-display { font: 800 40px/48px var(--font-heading); }
+.t-h1 { font: 800 32px/40px var(--font-heading); }
+.t-h2 { font: 700 24px/32px var(--font-heading); }
+.t-h3 { font: 700 20px/28px var(--font-heading); }
+.t-title { font: 600 16px/24px var(--font-heading); }
+.t-body { font: 400 16px/24px var(--font-body); }
+.t-bodySmall { font: 400 14px/20px var(--font-body); }
+.t-caption { font: 500 12px/16px var(--font-body); }
+.t-button { font: 700 15px/20px var(--font-heading); }
