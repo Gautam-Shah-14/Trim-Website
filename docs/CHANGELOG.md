@@ -1,0 +1,27 @@
+# Changelog
+
+All notable changes to the Trim website are documented here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [SemVer](https://semver.org/).
+
+## [Unreleased]
+
+### Added
+- Nothing yet.
+
+## [0.1.0] - 2026-11-01
+
+### Added
+- Next.js 16 App Router site (TypeScript strict) with the Trim brand-kit design tokens, light and dark themes, Plus Jakarta Sans and Inter via `next/font`.
+- Pages: Home, For salons, Pricing (monthly/annual toggle, live `GET /plans` with seed fallback, feature comparison table, founding-salon note), Register, Login, Contact (honeypot), Download, and seven policy pages (Terms, Privacy, Refund and Cancellation, Payments, AI suggestions, Reviews, Cookies).
+- Owner portal `/portal`: salon status, subscription state, Razorpay Checkout start/upgrade with server-confirmed polling, cancel at period end, receipts, downloads.
+- Admin and sales console `/admin`: salon approval queue, plans and pricing editor, contact inbox, leads pipeline with invite links, stats.
+- Backend-for-frontend: httpOnly-cookie auth routes and an allow-listed proxy with refresh-on-401, zod validation and same-origin checks.
+- Mock mode (`NEXT_PUBLIC_USE_MOCK=1`) with fixtures for plans, owners, salons, contact messages and leads.
+- CSS/SVG product mockups (customer app, salon app QR scan, desktop dashboard).
+- SEO: per-page metadata, canonical URLs, sitemap, robots, Open Graph/Twitter images, Organization and SoftwareApplication JSON-LD.
+- Security headers and CSP in `next.config.ts`; env validation with zod; `.env.example`; `vercel.json`.
+- Tests (Vitest): validators, API client, pricing and toggle logic, Razorpay polling, env, mock API, policy copy, axe smoke on key components.
+- `scripts/a11y-audit.mjs` real-browser axe audit; `scripts/sync-brand.mjs`.
+- Docs: README, Architecture, KT Guide, LEGAL_TODO, design tokens.
+
+### Notes
+- Policy pages are drafts pending legal review. Nothing is deployed.

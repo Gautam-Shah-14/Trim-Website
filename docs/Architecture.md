@@ -1,0 +1,102 @@
+# Trim Website: Architecture
+
+## Overview
+
+A Next.js (App Router, TypeScript strict) site. Marketing and policy pages are statically generated. The owner portal and admin console are client components that talk to a same-origin **BFF** (Next route handlers), which holds tokens in httpOnly cookies and proxies to the Trim API (spec section 6).
+
+```mermaid
+flowchart LR
+  subgraph Browser
+    P[Static pages SSG<br/>home, for-salons, pricing, legal, download]
+    F[Forms: register, login, contact]
+    PO[/portal client/]
+    AD[/admin client/]
+    RZ[Razorpay Checkout<br/>checkout.razorpay.com]
+  end
+  subgraph "Next.js server (this repo)"
+    AU["/api/auth/* <br/>login, register, logout, session"]
+    PX["/api/proxy/[...path]<br/>allow-list, zod, refresh-on-401"]
+    UP[upstream.ts]
+    MK[mock/handler.ts<br/>NEXT_PUBLIC_USE_MOCK=1]
+  end
+  API[(Trim API /v1<br/>Trim-BE)]
+  F --> AU
+  F --> PX
+  PO --> PX
+  AD --> PX
+  PO -. opens with subscription id + key id .-> RZ
+  AU --> UP
+  PX --> UP
+  UP -->|real| API
+  UP -->|mock| MK
+  RZ -. webhook (server to server) .-> API
+```
+
+## Auth and session (BFF)
+
+```mermaid
+sequenceDiagram
+  participant B as Browser
+  participant N as Next BFF
+  participant A as Trim API
+  B->>N: POST /api/auth/login {identifier,password}
+  N->>N: zod validate, same-origin check
+  N->>A: POST /auth/login (client "website")
+  A-->>N: accessToken, refreshToken, user, memberships
+  N-->>B: Set-Cookie trim_at (15m), trim_rt (30d, path /api), trim_ctx (signed, no tokens)
+  B->>N: GET /api/proxy/salons/:id/subscription (cookies)
+  N->>A: Bearer access token
+  A-->>N: 401 (expired)
+  N->>A: POST /auth/refresh (single-flight)
+  A-->>N: rotated tokens
+  N->>A: retry request
+  N-->>B: data + new cookies
+```
+
+Cookies:
+
+| Cookie | Content | Flags |
+|---|---|---|
+| `trim_at` | access JWT | httpOnly, SameSite=Lax, Secure (prod), path `/`, 15 min |
+| `trim_rt` | opaque refresh token | httpOnly, SameSite=Lax, Secure (prod), path `/api`, 30 days |
+| `trim_ctx` | base64url JSON `{user, memberships}` + HMAC (`SESSION_SECRET`) | httpOnly, same flags; contains no tokens; lets the UI render without a round trip |
+
+Pages never receive tokens. Browser code only calls `/api/auth/*` and `/api/proxy/*` on its own origin, so CSP `connect-src` stays `'self'` and no CORS is needed.
+
+## Payments (Razorpay)
+
+1. Portal calls `POST /salons/:id/subscription/checkout {planCode, interval}` through the proxy (with an `Idempotency-Key`).
+2. The API returns `{razorpaySubscriptionId, keyId}`. The key id comes from the API, never from this repo's env.
+3. The page loads `https://checkout.razorpay.com/v1/checkout.js` and opens Checkout with `subscription_id` + `key`.
+4. The client `handler` callback is **not trusted**. It only starts polling `GET /salons/:id/subscription` (every 2.5 s, up to 90 s) until `status === "active"` on the chosen plan and interval (`isCheckoutConfirmed`). The webhook on the API is the source of truth.
+5. On timeout the UI says confirmation is pending rather than claiming success or failure.
+
+## Decisions
+
+1. **Next.js 16.4 (latest stable)**, not 15.x: the instructions allowed "15.x or newer". Consequences: Turbopack builds, `eslint` run directly (no `next lint`), async `params` in route handlers and pages.
+2. **Styling: plain CSS + CSS variables, no Tailwind.** The brand kit already ships tokens as CSS variables with light/dark; a single `globals.css` driven by them keeps the bundle small, themes trivial and avoids a utility-class layer for a ~15 page site. Trade-off: component classes are hand-written (`.btn`, `.card`, ...).
+3. **BFF with httpOnly cookies** (preferred in the brief) over localStorage tokens: XSS cannot read tokens. A generic proxy with an allow-list (`plans`, `contact`, `me`, `salons/:id/*`, `admin/*`, `sales/*`) keeps the surface small; `auth/*` is only reachable via the dedicated handlers.
+4. **CSRF**: SameSite=Lax cookies plus a strict `Origin` host check on every mutating BFF request.
+5. **Refresh single-flight**: concurrent proxy calls share one refresh per refresh token, because the API rotates tokens with reuse detection (reuse revokes the family). This is per server instance; on serverless a cross-instance race remains possible and would force a re-login.
+6. **Mock mode** lives in the server (`lib/mock/handler.ts`), behind the same `callUpstream` choke point, so pages, cookies and the proxy are exercised exactly as in production. State is in `globalThis` and resets on restart.
+7. **Registration** re-validates server-side, calls `POST /auth/register-owner`, then logs in so the owner lands in the portal. The spec's invite code is carried in the URL (`/register?invite=...`) and shown in the UI, but `register-owner` has no documented invite field, so it is not sent (see Deviations).
+8. **Sales/admin permissions** are enforced by the API; the UI additionally hides tabs (sales agents see only Leads).
+9. **Downloads** come from `public/downloads.json` fetched at runtime (no rebuild required to edit after deploy); only `https:` or same-site paths render as links.
+10. **Plans on the pricing page** are SSG with the spec's seed prices and replaced by live `GET /plans` data when it loads; if the API is down the standard prices remain and a note says so.
+11. **CSP** keeps `'unsafe-inline'` for scripts (Next bootstrap scripts and the pre-paint theme script; static pages cannot carry per-request nonces). Everything else is locked to self + Razorpay. A nonce-based CSP would need dynamic rendering of every page.
+12. **Rate limiting** is the API's responsibility (login 10 per 15 min per IP+identifier, 300 req/min/IP); the BFF forwards the client IP via `X-Forwarded-For`. Add Vercel Firewall rate rules on `/api/*` before launch.
+13. **Env**: zod-validated at server start (`instrumentation.ts`); production requires `SESSION_SECRET` (>= 32 chars).
+
+## Brand sync and divergence
+
+Tokens, logos, favicons and OG image were copied from `../brand-kit` (`npm run brand:sync`); `docs/design-tokens.json` is the brand kit's file, unchanged. Divergences:
+
+- Fonts: `--font-heading` / `--font-body` are overridden in `globals.css` to point at the `next/font` variables (`--font-jakarta`, `--font-inter`) so fonts are self-hosted by Next. Values and names are otherwise the kit's.
+- Added a site-local `--radius-lg: 16px` (the kit's JSON also has `lg`; its CSS did not) and `--ease`/`--dur` (matching the kit's motion values).
+- The kit's OG image text is set in Segoe UI (the kit README notes this); it was used as-is.
+- The wordmark in the header comes from the kit's `lockup-light.png` / `lockup-dark.png`, switched by theme.
+
+## Deviations from the spec
+
+- Admin endpoints shapes not fully fixed in section 6 (stats, leads pipeline, invite response) are coded defensively against assumed shapes documented in `src/lib/types.ts`; align with `Trim-BE/openapi.yaml` when the backend lands.
+- `GET /me` memberships are not assumed; memberships come from the login response and are kept in `trim_ctx`.

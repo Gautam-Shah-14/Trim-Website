@@ -1,0 +1,85 @@
+# Trim Website: KT Guide
+
+## Run it
+
+```bash
+npm install
+cp .env.example .env.local        # mock mode is on by default in the example
+npm run dev                       # http://localhost:3000
+```
+
+Mock logins (password `Trim1234`): `owner@trim.test` (portal), `pending@trim.test` (pending salon), `admin@trim.test` (all admin tabs), `agent@trim.test` (leads only).
+
+Against the real API: set `NEXT_PUBLIC_USE_MOCK=0` and `NEXT_PUBLIC_API_BASE_URL=http://localhost:4000/v1` (include `/v1`), start `Trim-BE`, restart the dev server (public env values are inlined at build/start).
+
+Checks before committing: `npm run lint && npm run typecheck && npm test && npm run build`.
+
+## Where things are
+
+| Need | Look at |
+|---|---|
+| Colours, fonts, spacing | `src/app/tokens.css` (from brand kit), `src/app/globals.css` |
+| Header/footer/nav links | `src/components/Header.tsx`, `Footer.tsx`, `src/lib/site.ts` (`NAV`, `POLICY_LINKS`) |
+| Pricing logic | `src/lib/pricing.ts` (pure, tested), `src/components/PricingView.tsx` |
+| Validation | `src/lib/validators.ts` (shared by forms and route handlers) |
+| BFF | `src/app/api/auth/*`, `src/app/api/proxy/[...path]/route.ts`, `src/lib/server/*` |
+| Mock API | `src/lib/mock/handler.ts` |
+| Razorpay | `src/lib/razorpay.ts`, `src/components/Portal.tsx` |
+| Downloads | `public/downloads.json`, `src/components/DownloadCards.tsx` |
+| Policies | `src/content/policies.ts`, `src/app/legal/[slug]/page.tsx` |
+
+## How to add a page
+
+1. Create `src/app/<route>/page.tsx` exporting `metadata` (`title`, `description`, `alternates.canonical`). Use `<PageHero>` and `.section`/`.container` classes.
+2. Add it to `NAV` in `src/lib/site.ts` if it belongs in the header, and to `pages` in `src/app/sitemap.ts`.
+3. Keep it static (no `cookies()`/`headers()`) so it stays SSG.
+
+## How to add or edit a policy
+
+Edit `src/content/policies.ts`: add an object `{slug, title, description, updated, intro, sections:[{h, p?, ul?, after?}]}`. The route `/legal/<slug>`, footer link (add to `POLICY_LINKS` in `site.ts`), and sitemap entry follow. The tests assert no registered-company wording and require all seven pages. Update `docs/LEGAL_TODO.md` when wording changes. Never write "Pvt Ltd", "LLP" or "registered company"; the operator line is "Gautam Shah (sole proprietor), trading as Trim by TokenBurners".
+
+## Publishing download links
+
+Edit `public/downloads.json`: set `url` (https) plus optional `version`, `sha256`, `sizeMb`. `null` shows "Coming soon". Do not commit binaries; host them elsewhere (GitHub Releases, object storage).
+
+## Adding an API call
+
+Browser code: `api<T>("path")` from `src/lib/api-client.ts` (goes to `/api/proxy/path`). If the path is a new area, add its pattern to `ALLOWED` in the proxy handler. For write bodies, add a zod schema to `BODY_SCHEMAS` there.
+
+## Environment
+
+See the table in `README.md`. Only `NEXT_PUBLIC_*` are browser-visible. `SESSION_SECRET` is required in production (>= 32 random characters). Never commit `.env*` (only `.env.example`). The Razorpay key id comes from the API.
+
+## Accessibility checks
+
+- Unit-level: `npm test` includes axe over key components (jsdom, contrast rule off).
+- Real browser: with the production server running on 3100 in mock mode,
+  `npx playwright-core install chromium` (once), then
+  `node scripts/a11y-audit.mjs http://localhost:3100 ./shots` (axe WCAG 2.2 AA in light and dark at 360 and 1280 px, plus horizontal-overflow check and screenshots). Exit code 1 means violations.
+
+## Deploy to Vercel (when you decide to; nothing is deployed by this repo)
+
+1. Push the repo (the owner does this) and import it in Vercel; framework preset Next.js (see `vercel.json`).
+2. Environment variables (Production): `NEXT_PUBLIC_SITE_URL=https://trim.tokenburners.co.in`, `NEXT_PUBLIC_API_BASE_URL=<https API url>/v1`, `NEXT_PUBLIC_USE_MOCK=0`, `SESSION_SECRET=<openssl rand -base64 48>`, `COOKIE_SECURE=1`. They are needed at build time too, because start-up validation also runs during the build.
+3. Add a Vercel Firewall rate-limit rule for `/api/*`.
+4. Make sure the API's CORS is not needed (the BFF calls it server-to-server) and that the API allows the Vercel egress.
+
+## DNS for `trim.tokenburners.co.in` (later)
+
+1. In the Vercel project: Settings, Domains, add `trim.tokenburners.co.in`.
+2. In the DNS zone for `tokenburners.co.in` add a `CNAME` record: name `trim`, value `cname.vercel-dns.com` (use the exact target Vercel displays).
+3. Wait for verification and the automatic TLS certificate, then set `NEXT_PUBLIC_SITE_URL` to the final URL and redeploy so canonical URLs, sitemap and OG tags use it.
+4. In the Razorpay dashboard use the same domain for any website verification.
+
+## Razorpay plan changes
+
+Editing prices in `/admin` calls `PATCH /admin/plans/:code`. Existing Razorpay plans are immutable; the API's `scripts/create-razorpay-plans.ts` must be re-run to create plans at the new price.
+
+## Gotchas
+
+- Public env vars are inlined at build time; changing them needs a rebuild or restart.
+- Mock state is in memory and resets when the server restarts; it is shared by all browsers.
+- Cookies are `Secure` unless `COOKIE_SECURE=0`; over plain `http://localhost` with the default they will not stick (the example sets 0).
+- The refresh single-flight is per-instance (see Architecture).
+- `npm run build` fails without a valid `SESSION_SECRET` when `NODE_ENV=production` and the variable is unset; this is intentional.
+- Tokens of the brand kit: change them in `../brand-kit` and run `npm run brand:sync`; do not edit `tokens.css` by hand.
