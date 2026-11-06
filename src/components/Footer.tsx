@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { LEGAL_LIST } from "@/lib/legal";
 import { NAV, POLICY_LINKS, SITE } from "@/lib/site";
 
 export function Footer() {
@@ -30,6 +31,9 @@ export function Footer() {
           <div>
             <h2>Legal</h2>
             <ul>
+              {LEGAL_LIST.map((l) => (
+                <li key={l.url}><a href={l.url} rel="noopener">{l.label}</a></li>
+              ))}
               {POLICY_LINKS.map((p) => (
                 <li key={p.slug}><Link href={`/legal/${p.slug}`}>{p.title}</Link></li>
               ))}
@@ -38,7 +42,7 @@ export function Footer() {
           <div>
             <h2>About</h2>
             <p className="small muted">
-              Trim is operated by {SITE.operator}.
+              {SITE.byline}. <a href={SITE.parentUrl} rel="noopener">tokenburners.co.in</a>
             </p>
             <p className="small muted">{SITE.gstNote}</p>
           </div>

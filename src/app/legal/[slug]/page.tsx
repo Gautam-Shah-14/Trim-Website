@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHero } from "@/components/PageHero";
 import { POLICIES, POLICY_BY_SLUG } from "@/content/policies";
+import { LEGAL_LIST } from "@/lib/legal";
 import { SITE } from "@/lib/site";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -27,16 +28,21 @@ export default async function PolicyPage({ params }: Props) {
 
   return (
     <>
-      <PageHero eyebrow="Legal" title={policy.title}>
+      <PageHero eyebrow="Notices" title={policy.title}>
         {policy.description}
       </PageHero>
       <section className="section">
         <div className="container policy-layout">
-          <nav className="policy-nav" aria-label="Legal pages">
+          <nav className="policy-nav" aria-label="Notices">
             <ul>
               {POLICIES.map((p) => (
                 <li key={p.slug}>
                   <Link href={`/legal/${p.slug}`} aria-current={p.slug === slug ? "page" : undefined}>{p.title}</Link>
+                </li>
+              ))}
+              {LEGAL_LIST.map((l) => (
+                <li key={l.url}>
+                  <a href={l.url} rel="noopener">{l.label}<span className="sr-only"> (tokenburners.co.in)</span></a>
                 </li>
               ))}
             </ul>
@@ -53,8 +59,17 @@ export default async function PolicyPage({ params }: Props) {
               </section>
             ))}
             <hr />
+            <p>
+              The terms of use, privacy policy and cookies notice for Trim are the TokenBurners ones:{" "}
+              {LEGAL_LIST.map((l, i) => (
+                <span key={l.url}>
+                  <a href={l.url} rel="noopener">{l.label}</a>
+                  {i < LEGAL_LIST.length - 1 ? ", " : "."}
+                </span>
+              ))}
+            </p>
             <p className="small muted">
-              {SITE.operator}. Contact: <a href={`mailto:${SITE.email}`}>{SITE.email}</a>. {SITE.gstNote}
+              {SITE.byline}. Contact: <a href={`mailto:${SITE.email}`}>{SITE.email}</a>. {SITE.gstNote}
             </p>
           </article>
         </div>

@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { LEGAL_REDIRECTS } from "./src/lib/legal";
 
 const isDev = process.env.NODE_ENV !== "production";
 
@@ -33,6 +34,9 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
+  async redirects() {
+    return LEGAL_REDIRECTS.map((r) => ({ ...r, permanent: true }));
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

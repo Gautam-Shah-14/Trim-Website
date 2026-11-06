@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { LEGAL_LINKS } from "@/lib/legal";
 import { ContactForm } from "@/components/ContactForm";
 import { PageHero } from "@/components/PageHero";
 import { SITE } from "@/lib/site";
@@ -27,7 +27,7 @@ export default function ContactPage() {
               Email: <a href={`mailto:${SITE.email}`}>{SITE.email}</a>
             </p>
             <p className="muted">
-              Trim is operated by {SITE.operator}. For privacy requests, see the <Link href="/legal/privacy">Privacy Policy</Link>.
+              {SITE.byline}. For privacy requests, see the <a href={LEGAL_LINKS.privacy.url} rel="noopener">{LEGAL_LINKS.privacy.label}</a> and write to us at the address above.
             </p>
           </div>
         </div>

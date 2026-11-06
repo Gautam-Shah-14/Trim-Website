@@ -5,11 +5,11 @@ export const SITE = {
   tagline: "Salon bookings, QR check-in and billing in one place",
   description:
     "Trim helps salons run bookings, QR check-in, billing and staff in one place, and helps customers find a salon, get an on-device hairstyle suggestion and book in minutes.",
-  operator: "Gautam Shah (sole proprietor), trading as Trim by TokenBurners",
+  byline: "Trim by TokenBurners",
   email: "connect@tokenburners.co.in",
   parentName: "TokenBurners",
   parentUrl: "https://tokenburners.co.in",
-  gstNote: "Subscription receipts are issued. Trim is not GST-registered at this time.",
+  gstNote: "Receipts issued; not GST-registered at this time.",
 } as const;
 
 export const NAV = [
@@ -20,14 +20,12 @@ export const NAV = [
   { href: "/contact", label: "Contact" },
 ] as const;
 
+/** Short Trim notices hosted on this site. Terms, privacy and cookies live on tokenburners.co.in (see legal.ts). */
 export const POLICY_LINKS = [
-  { slug: "terms", title: "Terms of Service" },
-  { slug: "privacy", title: "Privacy Policy" },
-  { slug: "refund-cancellation", title: "Refund & Cancellation" },
-  { slug: "payments", title: "Payments disclaimer" },
-  { slug: "ai-suggestions", title: "AI suggestion disclaimer" },
-  { slug: "reviews", title: "Review policy" },
-  { slug: "cookies", title: "Cookies notice" },
+  { slug: "refund-cancellation", title: "Refund and cancellation" },
+  { slug: "payments", title: "Payments notice" },
+  { slug: "ai-suggestions", title: "AI suggestion notice" },
+  { slug: "reviews", title: "Review guidelines" },
 ] as const;
 
 export function absoluteUrl(path = "/"): string {
