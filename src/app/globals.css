@@ -275,3 +275,5 @@ textarea.input { min-height: 140px; resize: vertical; }
 @media (min-width: 960px) { .desktop-only { display: inline-flex; } }
 @media (max-width: 479px) { .hide-xs { display: none; } }
 .policy-layout > * { min-width: 0; }
+.site-footer p a, .prose p a { text-decoration: underline; }
+.policy-nav ul { position: relative; }
