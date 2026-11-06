@@ -4,14 +4,25 @@ All notable changes to the Trim website are documented here. Format: [Keep a Cha
 
 ## [Unreleased]
 
+### Changed
+- Legal: removed Trim's own Terms, Privacy and Cookies pages. The footer, register and checkout consent text and notices link to the TokenBurners pages (terms-of-use, privacy-policy, cookies-notice) through one constant (`src/lib/legal.ts`); `/legal/terms|privacy|cookies` are permanent redirects. Only four short notices remain (refund and cancellation, payments, AI suggestions, review guidelines), rewritten in the TokenBurners voice.
+- Wording: removed every individual's name, proprietorship and trading-name wording from the site, metadata, JSON-LD, docs and tests. Trim is presented as Trim by TokenBurners, a TokenBurners product.
+- Contract: reconciled with Trim-BE/openapi.yaml and the API source (`user.role`, richer memberships, AuthResult from register-owner, SubscriptionView, AdminSalon, AdminStats, Lead, Invite `{code,url,expiresAt}`, Pipeline `{stages,total}`, plans with `trialDays`, `GET /admin/plans`, plan price limits). Registration no longer makes a second login call.
+- Register sends `inviteCode` from the URL; `GET /me` rebuilds the session cookie when missing.
+
 ### Added
-- Nothing yet.
+- 429 handling: `Retry-After` and `RateLimit-*` passed through the BFF; GET requests retry on 429/503 with jittered backoff; friendly messages for generic error codes, conflict reasons and account locks.
+- Mock API: 429 on the contact form, invite codes, `ALREADY_SUBSCRIBED` conflict, agent-scoped leads.
+- Tests for backoff, Retry-After parsing, error mapping, contract shapes and redirects.
+
+### Known gaps
+- A salon paying during its trial cannot be confirmed by the portal (see Architecture, Known mismatches).
 
 ## [0.1.0] - 2026-11-01
 
 ### Added
 - Next.js 16 App Router site (TypeScript strict) with the Trim brand-kit design tokens, light and dark themes, Plus Jakarta Sans and Inter via `next/font`.
-- Pages: Home, For salons, Pricing (monthly/annual toggle, live `GET /plans` with seed fallback, feature comparison table, founding-salon note), Register, Login, Contact (honeypot), Download, and seven policy pages (Terms, Privacy, Refund and Cancellation, Payments, AI suggestions, Reviews, Cookies).
+- Pages: Home, For salons, Pricing (monthly/annual toggle, live `GET /plans` with seed fallback, feature comparison table, founding-salon note), Register, Login, Contact (honeypot), Download, and policy pages (superseded in Unreleased: only four short notices remain).
 - Owner portal `/portal`: salon status, subscription state, Razorpay Checkout start/upgrade with server-confirmed polling, cancel at period end, receipts, downloads.
 - Admin and sales console `/admin`: salon approval queue, plans and pricing editor, contact inbox, leads pipeline with invite links, stats.
 - Backend-for-frontend: httpOnly-cookie auth routes and an allow-listed proxy with refresh-on-401, zod validation and same-origin checks.
@@ -24,4 +35,4 @@ All notable changes to the Trim website are documented here. Format: [Keep a Cha
 - Docs: README, Architecture, KT Guide, LEGAL_TODO, design tokens.
 
 ### Notes
-- Policy pages are drafts pending legal review. Nothing is deployed.
+- Notices are drafts pending legal review. Nothing is deployed.

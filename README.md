@@ -1,6 +1,6 @@
 # Trim Website
 
-Marketing site, owner registration, pricing, downloads, policy pages, owner portal (`/portal`) and admin/sales console (`/admin`) for **Trim**, a salon booking and operations platform. Trim is operated by Gautam Shah (sole proprietor), trading as Trim by TokenBurners. A TokenBurners product.
+Marketing site, owner registration, pricing, downloads, short Trim notices, owner portal (`/portal`) and admin/sales console (`/admin`) for **Trim**, a salon booking and operations platform. Trim by TokenBurners. A TokenBurners product ([tokenburners.co.in](https://tokenburners.co.in)).
 
 - Stack: Next.js 16 (App Router) + React 19 + TypeScript (strict). Styling: **plain CSS driven by CSS variables** (`src/app/tokens.css` from the Trim brand kit + `src/app/globals.css`); no Tailwind and no UI kit (see `docs/Architecture.md`, Decisions).
 - API: the Trim REST API (`Trim-BE`, spec section 6). The browser never calls it directly; a thin server-side BFF does.
@@ -59,7 +59,8 @@ src/
   app/                 routes: / , for-salons, pricing, register, login, contact, download,
                        legal/[slug], portal, admin, sitemap, robots, api/auth/*, api/proxy/[...path]
   components/          Header, Footer, Mockups (CSS/SVG phones + desktop), PricingView, forms, Portal, Admin
-  content/policies.ts  the seven policy pages as structured copy
+  content/policies.ts  the four short Trim notices (refund and cancellation, payments, AI suggestions, reviews)
+  lib/legal.ts         the ONE constant holding the TokenBurners legal URLs (terms, privacy, cookies)
   lib/                 api-client (browser), validators (zod), pricing, razorpay, env, mock/ , server/ (BFF)
 public/brand/          logos and icons from the brand kit
 public/downloads.json  download links (edit to publish; null = "Coming soon")
@@ -74,4 +75,6 @@ tests/                 vitest suites
 
 ## Legal
 
-The policy pages are drafts for lawyer review. See `docs/LEGAL_TODO.md` before launch.
+Terms of use, Privacy policy and Cookies notice are the TokenBurners pages (https://tokenburners.co.in/legal/...), linked from one constant in `src/lib/legal.ts`; the old `/legal/terms|privacy|cookies` routes permanently redirect there. Only four short Trim notices are hosted here, and they are drafts for lawyer review. See `docs/LEGAL_TODO.md` before launch.
+
+Copy rules: Trim is presented only as a TokenBurners product / Trim by TokenBurners. No individual's name, no proprietorship wording, no registered-company claims; receipts are issued and Trim is not GST-registered at this time.

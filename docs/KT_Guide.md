@@ -34,9 +34,11 @@ Checks before committing: `npm run lint && npm run typecheck && npm test && npm 
 2. Add it to `NAV` in `src/lib/site.ts` if it belongs in the header, and to `pages` in `src/app/sitemap.ts`.
 3. Keep it static (no `cookies()`/`headers()`) so it stays SSG.
 
-## How to add or edit a policy
+## How to add or edit a notice, and the legal links
 
-Edit `src/content/policies.ts`: add an object `{slug, title, description, updated, intro, sections:[{h, p?, ul?, after?}]}`. The route `/legal/<slug>`, footer link (add to `POLICY_LINKS` in `site.ts`), and sitemap entry follow. The tests assert no registered-company wording and require all seven pages. Update `docs/LEGAL_TODO.md` when wording changes. Never write "Pvt Ltd", "LLP" or "registered company"; the operator line is "Gautam Shah (sole proprietor), trading as Trim by TokenBurners".
+Terms of use, Privacy policy and Cookies notice are NOT hosted here. Their URLs live in one constant, `src/lib/legal.ts` (`LEGAL_LINKS`); the footer, register and checkout consent text and notice pages read from it. To change a URL, edit that file only. `/legal/terms|privacy|cookies` are permanent redirects generated from it in `next.config.ts`.
+
+Short Trim notices live in `src/content/policies.ts`: add `{slug, title, description, updated, intro, sections:[{h, p?, ul?, after?}]}` and add the slug to `POLICY_LINKS` in `src/lib/site.ts`. Voice: plain, direct, sentence case, no emoji. Never name an individual, never use proprietorship or trading-name wording, never claim a registered company; Trim is "Trim by TokenBurners". A test enforces this. Update `docs/LEGAL_TODO.md` when wording changes.
 
 ## Publishing download links
 

@@ -1,6 +1,6 @@
 // Real-browser accessibility audit (axe-core + Playwright Chromium), light and dark, at 360px and 1280px.
 // Usage: start the app (npm run build && npm start -- -p 3100, mock mode), then:
-//   node scripts/a11y-audit.mjs http://localhost:3100 [screenshotDir]
+//   node scripts/a11y-audit.mjs http://localhost:3102 [screenshotDir]
 import pw from "playwright-core";
 const { chromium } = pw;
 import AxeBuilder from "@axe-core/playwright";
@@ -8,7 +8,7 @@ import path from "node:path";
 
 const base = process.argv[2] ?? "http://localhost:3100";
 const shots = process.argv[3];
-const pages = ["/", "/for-salons", "/pricing", "/register", "/login", "/contact", "/download", "/legal/terms", "/legal/privacy"];
+const pages = ["/", "/for-salons", "/pricing", "/register", "/login", "/contact", "/download", "/legal/refund-cancellation", "/legal/reviews"];
 const authed = [
   { path: "/portal", email: "owner@trim.test" },
   { path: "/admin", email: "admin@trim.test" },

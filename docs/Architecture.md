@@ -2,7 +2,7 @@
 
 ## Overview
 
-A Next.js (App Router, TypeScript strict) site. Marketing and policy pages are statically generated. The owner portal and admin console are client components that talk to a same-origin **BFF** (Next route handlers), which holds tokens in httpOnly cookies and proxies to the Trim API (spec section 6).
+A Next.js (App Router, TypeScript strict) site. Marketing pages and the four short Trim notices are statically generated. The owner portal and admin console are client components that talk to a same-origin **BFF** (Next route handlers), which holds tokens in httpOnly cookies and proxies to the Trim API (spec section 6).
 
 ```mermaid
 flowchart LR
@@ -79,7 +79,7 @@ Pages never receive tokens. Browser code only calls `/api/auth/*` and `/api/prox
 4. **CSRF**: SameSite=Lax cookies plus a strict `Origin` host check on every mutating BFF request.
 5. **Refresh single-flight**: concurrent proxy calls share one refresh per refresh token, because the API rotates tokens with reuse detection (reuse revokes the family). This is per server instance; on serverless a cross-instance race remains possible and would force a re-login.
 6. **Mock mode** lives in the server (`lib/mock/handler.ts`), behind the same `callUpstream` choke point, so pages, cookies and the proxy are exercised exactly as in production. State is in `globalThis` and resets on restart.
-7. **Registration** re-validates server-side, calls `POST /auth/register-owner`, then logs in so the owner lands in the portal. The spec's invite code is carried in the URL (`/register?invite=...`) and shown in the UI, but `register-owner` has no documented invite field, so it is not sent (see Deviations).
+7. **Registration** re-validates server-side and calls `POST /auth/register-owner`, which returns an `AuthResult` (tokens, user, memberships, salon), so the owner is signed in without a second login. `inviteCode` from `/register?invite=...` is sent when present (the API validates it: single use, 30 days).
 8. **Sales/admin permissions** are enforced by the API; the UI additionally hides tabs (sales agents see only Leads).
 9. **Downloads** come from `public/downloads.json` fetched at runtime (no rebuild required to edit after deploy); only `https:` or same-site paths render as links.
 10. **Plans on the pricing page** are SSG with the spec's seed prices and replaced by live `GET /plans` data when it loads; if the API is down the standard prices remain and a note says so.
@@ -96,7 +96,40 @@ Tokens, logos, favicons and OG image were copied from `../brand-kit` (`npm run b
 - The kit's OG image text is set in Segoe UI (the kit README notes this); it was used as-is.
 - The wordmark in the header comes from the kit's `lockup-light.png` / `lockup-dark.png`, switched by theme.
 
-## Deviations from the spec
+## Contract reconciliation (against Trim-BE/openapi.yaml and the API source)
 
-- Admin endpoints shapes not fully fixed in section 6 (stats, leads pipeline, invite response) are coded defensively against assumed shapes documented in `src/lib/types.ts`; align with `Trim-BE/openapi.yaml` when the backend lands.
-- `GET /me` memberships are not assumed; memberships come from the login response and are kept in `trim_ctx`.
+Where openapi.yaml has loose `additionalProperties: true` schemas (SubscriptionView, AdminSalon, AdminStats, Lead, Invite, Pipeline, MeResult) the shapes were taken from the API source in `Trim-BE/src/modules` and are typed in `src/lib/types.ts`. The mock mirrors them.
+
+| Area | Shape used |
+|---|---|
+| User | `role` (not `platformRole`), `avatarMediaId`, `mustChangePassword` |
+| Membership | `salonId, salonName, salonStatus, roleName, permissions, planCode, subscriptionStatus, readOnly, desktopAccess` |
+| Login / register-owner | `AuthResult` (+ `salon` on register) |
+| GET /me | `{user, memberships}` (used to rebuild the session cookie when it is missing) |
+| Plan | adds `trialDays`; admin editor reads `GET /admin/plans` (includes inactive) |
+| Subscription | `planCode, interval, status, trialEndsAt, currentPeriodEnd, compUntil, cancelAtPeriodEnd, razorpaySubscriptionId, entitlements, limits, usage{activeStaff,customRoles}, recentReceipts`; cancel returns the same view |
+| Checkout | `{razorpaySubscriptionId, keyId}`; 409 `ALREADY_SUBSCRIBED` when active and not cancelling, 409 `PLAN_NOT_CONFIGURED` |
+| AdminSalon | salon fields + `subscription{status,planCode,trialEndsAt,compUntil}` + `owner{name,email,phone}` |
+| AdminStats | `customers, salons{total,pending,approved}, subscriptions{active,trialing,troubled}, bookingsLast30Days, newContactMessages, subscriptionReceiptsLast30DaysPaise, leads` |
+| Leads | `ownerName` nullable, `ownerAgentId`; sales agents only see their own, admins all |
+| Invite | `{code, url, expiresAt}`; creating one moves a `new` lead to `contacted` |
+| Pipeline | `{stages:[{stage,count}], total}` |
+| Errors | adds `OUT_OF_WINDOW`, `INTERNAL`; `reason` sub-code; `details` is an array (VALIDATION_FAILED) or an object (PLAN_LIMIT, RATE_LIMITED `lockedUntil`) |
+
+## Rate limits and retries (spec 11.11)
+
+- The BFF passes `Retry-After` and `RateLimit-*` headers from the API through to the browser.
+- The browser client retries **GET** requests on 429 and 503 up to 2 times, waiting at least `Retry-After` and otherwise 0.5 s, 1 s... capped at 8 s, each with +/-25% jitter (`backoffDelayMs`). Writes are never auto-retried; the user sees "wait N seconds".
+- Account locks (429 with `details.lockedUntil`) show the unlock time. Generic codes (`FORBIDDEN`, `PLAN_LIMIT`, `SUBSCRIPTION_INACTIVE`, `INTERNAL`, 5xx, conflict reasons) map to plain messages in `errorMessage()`.
+- List calls ask for `limit=100`; if `meta.nextCursor` is present the UI says it is showing the first 100 (no pager yet).
+
+## Legal links
+
+`src/lib/legal.ts` is the single source for the TokenBurners terms, privacy and cookies URLs. The footer, register consent, checkout consent, notice pages and contact page all read from it. `next.config.ts` turns `/legal/terms|privacy|cookies` into permanent (308) redirects. The sitemap lists only pages hosted here.
+
+## Known mismatches and gaps
+
+- **Trial payment confirmation.** Checkout during a trial schedules the first charge for the end of the trial (`startAt`). The webhook handler only sets `active` on `subscription.activated|charged`, and `subscription.authenticated` does not change the stored status. So a salon that pays during its trial stays `trialing` and the portal cannot confirm the mandate; it says so after the polling timeout. Request to the API: expose the authenticated state (for example `razorpayStatus`) in the subscription view.
+- **Plan change while active** is blocked by the API (409 `ALREADY_SUBSCRIBED`); the portal tells the owner to cancel at period end and re-subscribe.
+- `If-None-Match` / ETag on GETs is not implemented in the BFF.
+- Pagination is capped at the first 100 rows per admin list.
