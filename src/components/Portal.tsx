@@ -267,7 +267,7 @@ export function Portal() {
 
       <section style={{ marginTop: 40 }} aria-labelledby="dl-h">
         <h2 id="dl-h" style={{ fontSize: "1.4rem", marginBottom: 16 }}>Downloads</h2>
-        <DownloadCards />
+        <DownloadCards titleTag="h3" />
       </section>
     </div>
   );

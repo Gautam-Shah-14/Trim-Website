@@ -78,7 +78,7 @@ export function PricingView({ initialInterval = "monthly" }: { initialInterval?:
           return (
             <article key={plan.code} className={`card plan${featured ? " plan--featured" : ""}`} aria-labelledby={`plan-${plan.code}`}>
               {featured && <span className="chip chip--amber" style={{ position: "absolute", top: -14, right: 20 }}>14-day trial included</span>}
-              <h3 id={`plan-${plan.code}`}>{m.name}</h3>
+              <h2 className="card-title" id={`plan-${plan.code}`}>{m.name}</h2>
               <p className="price" aria-live="polite">
                 {m.priceLabel} <small>{m.perLabel}</small>
               </p>

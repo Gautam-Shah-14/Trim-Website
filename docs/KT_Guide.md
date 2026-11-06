@@ -62,7 +62,7 @@ See the table in `README.md`. Only `NEXT_PUBLIC_*` are browser-visible. `SESSION
 ## Deploy to Vercel (when you decide to; nothing is deployed by this repo)
 
 1. Push the repo (the owner does this) and import it in Vercel; framework preset Next.js (see `vercel.json`).
-2. Environment variables (Production): `NEXT_PUBLIC_SITE_URL=https://trim.tokenburners.co.in`, `NEXT_PUBLIC_API_BASE_URL=<https API url>/v1`, `NEXT_PUBLIC_USE_MOCK=0`, `SESSION_SECRET=<openssl rand -base64 48>`, `COOKIE_SECURE=1`. They are needed at build time too, because start-up validation also runs during the build.
+2. Environment variables (Production): `NEXT_PUBLIC_SITE_URL=https://trim.tokenburners.co.in`, `NEXT_PUBLIC_API_BASE_URL=<https API url>/v1`, `NEXT_PUBLIC_USE_MOCK=0`, `SESSION_SECRET=<openssl rand -base64 48>`, `BFF_SHARED_SECRET=<openssl rand -hex 24>` (same value as on the API), `COOKIE_SECURE=1`. They are needed at build time too, because start-up validation also runs during the build.
 3. Add a Vercel Firewall rate-limit rule for `/api/*`.
 4. Make sure the API's CORS is not needed (the BFF calls it server-to-server) and that the API allows the Vercel egress.
 
@@ -77,9 +77,14 @@ See the table in `README.md`. Only `NEXT_PUBLIC_*` are browser-visible. `SESSION
 
 Editing prices in `/admin` calls `PATCH /admin/plans/:code`. Existing Razorpay plans are immutable; the API's `scripts/create-razorpay-plans.ts` must be re-run to create plans at the new price.
 
+## Visitor IP, BFF key and rate limits
+
+`BFF_SHARED_SECRET` (>= 24 random chars, e.g. `openssl rand -hex 24`) must be set to the same value on the API and in Vercel (Production and Preview). The BFF sends it as `X-Trim-BFF-Key`, with the visitor IP as `X-Trim-Client-IP`; the API then rate-limits per visitor. Rotate it by changing both sides together. If you see all visitors getting 429 together, check that the key matches on both sides and that `x-forwarded-for` reaches the function. Tests: `tests/bff-headers.test.ts`, `tests/bundle-secrets.test.ts`.
+
 ## Gotchas
 
 - Public env vars are inlined at build time; changing them needs a rebuild or restart.
+- Before a production build make sure `NEXT_PUBLIC_USE_MOCK=0` (a local `.env.local` with `1` bakes mock mode into the build).
 - Mock state is in memory and resets when the server restarts; it is shared by all browsers.
 - Cookies are `Secure` unless `COOKIE_SECURE=0`; over plain `http://localhost` with the default they will not stick (the example sets 0).
 - The refresh single-flight is per-instance (see Architecture).

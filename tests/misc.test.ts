@@ -38,8 +38,14 @@ describe("env validation", () => {
   it("requires a strong session secret in production only", () => {
     expect(() => parseServerEnv({}, true)).toThrow(/SESSION_SECRET/);
     expect(() => parseServerEnv({ SESSION_SECRET: "short" }, true)).toThrow();
-    expect(parseServerEnv({ SESSION_SECRET: "x".repeat(32) }, true).COOKIE_SECURE).toBe("1");
-    expect(parseServerEnv({}, false).SESSION_SECRET.length).toBeGreaterThanOrEqual(32);
+    expect(() => parseServerEnv({ SESSION_SECRET: "x".repeat(32) }, true)).toThrow(/BFF_SHARED_SECRET/);
+    expect(() => parseServerEnv({ SESSION_SECRET: "x".repeat(32), BFF_SHARED_SECRET: "y".repeat(23) }, true)).toThrow(/at least 24/);
+    const prod = parseServerEnv({ SESSION_SECRET: "x".repeat(32), BFF_SHARED_SECRET: "y".repeat(24) }, true);
+    expect(prod.COOKIE_SECURE).toBe("1");
+    const dev = parseServerEnv({}, false);
+    expect(dev.SESSION_SECRET.length).toBeGreaterThanOrEqual(32);
+    expect(dev.BFF_SHARED_SECRET.length).toBeGreaterThanOrEqual(24);
+    expect(parseServerEnv({}, false).BFF_SHARED_SECRET).not.toBe(dev.BFF_SHARED_SECRET); // random per call, never a literal
   });
 });
 

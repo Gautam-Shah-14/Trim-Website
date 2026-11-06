@@ -116,6 +116,17 @@ Where openapi.yaml has loose `additionalProperties: true` schemas (SubscriptionV
 | Pipeline | `{stages:[{stage,count}], total}` |
 | Errors | adds `OUT_OF_WINDOW`, `INTERNAL`; `reason` sub-code; `details` is an array (VALIDATION_FAILED) or an object (PLAN_LIMIT, RATE_LIMITED `lockedUntil`) |
 
+## Visitor IP and the BFF key (rate-limit contract)
+
+Behind Vercel and Render the API only sees the website server's address, so without help every visitor would share one rate-limit bucket. Contract with the API: every upstream request from the BFF carries
+
+| Header | Value | Notes |
+|---|---|---|
+| `X-Trim-BFF-Key` | `BFF_SHARED_SECRET` | server-only env var (min 24 chars), same value configured on the API; proves the call comes from this server |
+| `X-Trim-Client-IP` | visitor IP | omitted when no valid IP is available |
+
+Implementation (`src/lib/upstream-headers.ts`, `src/lib/server/upstream.ts`): the visitor IP is the first `x-forwarded-for` entry (else `x-real-ip`) written by the platform (on Vercel it overwrites client-supplied values), validated with `net.isIP` (no ports, brackets or lists). Upstream headers are built from scratch, never copied from the incoming request, and `X-Trim-*` headers on the incoming request are stripped, so a visitor cannot inject either header. `X-Forwarded-For` is no longer forwarded. Mock mode never calls the API and is unaffected. The secret is never logged or returned to the browser (tests scan the source and, when present, `.next/static`).
+
 ## Rate limits and retries (spec 11.11)
 
 - The BFF passes `Retry-After` and `RateLimit-*` headers from the API through to the browser.

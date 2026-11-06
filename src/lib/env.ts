@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { z } from "zod";
 
 /**
@@ -12,6 +13,8 @@ const publicSchema = z.object({
 
 const serverSchema = z.object({
   SESSION_SECRET: z.string().min(32, "SESSION_SECRET must be at least 32 characters"),
+  /** Shared with the API; sent as X-Trim-BFF-Key on every upstream call so it trusts X-Trim-Client-IP. */
+  BFF_SHARED_SECRET: z.string().min(24, "BFF_SHARED_SECRET must be at least 24 characters"),
   COOKIE_SECURE: z.enum(["0", "1"]).default("1"),
 });
 
@@ -43,9 +46,13 @@ export function isMockMode(): boolean {
 export type ServerEnv = z.infer<typeof serverSchema>;
 
 export function parseServerEnv(raw: Record<string, string | undefined>, production: boolean): ServerEnv {
-  // In non-production a throwaway dev secret is tolerated so `npm run dev` works out of the box.
+  // Outside production a random per-process secret is generated so `npm run dev` works out of the box
+  // (no secret literal lives in the repo). Production must supply real values.
   const withDev = { ...raw };
-  if (!production && !withDev.SESSION_SECRET) withDev.SESSION_SECRET = "dev-only-session-secret-not-for-prod-0000";
+  if (!production) {
+    withDev.SESSION_SECRET ||= randomBytes(32).toString("hex");
+    withDev.BFF_SHARED_SECRET ||= randomBytes(24).toString("hex");
+  }
   const r = serverSchema.safeParse(withDev);
   if (!r.success) fail("server", r.error);
   return r.data;
@@ -55,7 +62,11 @@ let cached: ServerEnv | undefined;
 export function getServerEnv(): ServerEnv {
   if (typeof window !== "undefined") throw new Error("getServerEnv() must not be called in the browser");
   cached ??= parseServerEnv(
-    { SESSION_SECRET: process.env.SESSION_SECRET || undefined, COOKIE_SECURE: process.env.COOKIE_SECURE || undefined },
+    {
+      SESSION_SECRET: process.env.SESSION_SECRET || undefined,
+      BFF_SHARED_SECRET: process.env.BFF_SHARED_SECRET || undefined,
+      COOKIE_SECURE: process.env.COOKIE_SECURE || undefined,
+    },
     process.env.NODE_ENV === "production",
   );
   return cached;

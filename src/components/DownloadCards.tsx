@@ -10,11 +10,11 @@ const DESCRIPTIONS: Record<keyof DownloadsManifest, string> = {
   desktop: "For Pro salons: analytics, calendar, billing and roles on Windows.",
 };
 
-function Card({ id, item }: { id: keyof DownloadsManifest; item: DownloadItem }) {
+function Card({ id, item, Title }: { id: keyof DownloadsManifest; item: DownloadItem; Title: "h2" | "h3" }) {
   return (
     <div className="card">
       <div className="icon-tile"><DownloadIcon /></div>
-      <h3>{item.label}</h3>
+      <Title className="card-title">{item.label}</Title>
       <p className="muted">{DESCRIPTIONS[id]}</p>
       {item.url ? (
         <>
@@ -34,7 +34,7 @@ function Card({ id, item }: { id: keyof DownloadsManifest; item: DownloadItem })
 }
 
 /** Reads /downloads.json at runtime so links can change without touching code. */
-export function DownloadCards({ only }: { only?: (keyof DownloadsManifest)[] }) {
+export function DownloadCards({ only, titleTag = "h2" }: { only?: (keyof DownloadsManifest)[]; titleTag?: "h2" | "h3" }) {
   const [data, setData] = useState<DownloadsManifest | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -58,7 +58,7 @@ export function DownloadCards({ only }: { only?: (keyof DownloadsManifest)[] }) 
   const ids = (only ?? ["customerApk", "salonApk", "desktop"]) as (keyof DownloadsManifest)[];
   return (
     <div className="grid grid-3">
-      {ids.map((id) => <Card key={id} id={id} item={data[id]} />)}
+      {ids.map((id) => <Card key={id} id={id} item={data[id]} Title={titleTag} />)}
     </div>
   );
 }

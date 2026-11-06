@@ -4,6 +4,17 @@ All notable changes to the Trim website are documented here. Format: [Keep a Cha
 
 ## [Unreleased]
 
+### Security
+- Per-visitor rate limiting behind Vercel/Render (QA D-01): every BFF call to the API now sends `X-Trim-BFF-Key` (new server-only `BFF_SHARED_SECRET`, min 24 chars, validated at start-up) and `X-Trim-Client-IP` (first valid `x-forwarded-for` / `x-real-ip` entry; omitted when not a real IP). Incoming `X-Trim-*` headers are stripped; `X-Forwarded-For` is no longer forwarded. Needs the matching API change.
+- No secret literal in the repo: outside production the session and BFF secrets are random per process (QA D-11).
+
+### Fixed
+- Heading order on /download and /pricing (QA D-10): card titles are h2 (h3 in the portal's Downloads section).
+
+### Added
+- Tests: header injection/spoofing, IP validation, proxy end to end with mocked fetch, server-only secrets absent from client code and built bundles.
+- Docs: `NEXT_PUBLIC_USE_MOCK=0` reminder for production builds (QA D-12).
+
 ### Changed
 - Legal: removed Trim's own Terms, Privacy and Cookies pages. The footer, register and checkout consent text and notices link to the TokenBurners pages (terms-of-use, privacy-policy, cookies-notice) through one constant (`src/lib/legal.ts`); `/legal/terms|privacy|cookies` are permanent redirects. Only four short notices remain (refund and cancellation, payments, AI suggestions, review guidelines), rewritten in the TokenBurners voice.
 - Wording: removed every individual's name, proprietorship and trading-name wording from the site, metadata, JSON-LD, docs and tests. Trim is presented as Trim by TokenBurners, a TokenBurners product.

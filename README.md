@@ -48,9 +48,10 @@ All configuration comes from environment variables, validated with zod at server
 | `NEXT_PUBLIC_API_BASE_URL` | public | when not mocking | Trim API base URL including `/v1`. Only the server-side BFF calls it |
 | `NEXT_PUBLIC_USE_MOCK` | public | no (default `0`) | `1` serves all API calls from fixtures |
 | `SESSION_SECRET` | **server secret** | **yes in production** (min 32 chars) | HMAC key that signs the non-secret session-context cookie |
+| `BFF_SHARED_SECRET` | **server secret** | **yes in production** (min 24 chars) | Shared with the API. Sent as `X-Trim-BFF-Key` on every upstream call so the API trusts `X-Trim-Client-IP` (per-visitor rate limiting). Never reaches the browser, never logged |
 | `COOKIE_SECURE` | server | no (default `1`) | Set `0` only for plain-http local testing |
 
-`NEXT_PUBLIC_*` values are inlined into the browser bundle: never put a secret in them.
+`NEXT_PUBLIC_*` values are inlined into the browser bundle: never put a secret in them. Outside production, missing `SESSION_SECRET` / `BFF_SHARED_SECRET` get a random per-process value (no secret literal lives in the repo). Note: a local `npm run build` bakes in whatever `NEXT_PUBLIC_USE_MOCK` is in `.env.local`; production builds must have `NEXT_PUBLIC_USE_MOCK=0`.
 
 ## Structure
 

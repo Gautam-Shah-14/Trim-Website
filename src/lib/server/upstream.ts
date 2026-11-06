@@ -1,5 +1,6 @@
 import "server-only";
-import { isMockMode } from "../env";
+import { getServerEnv, isMockMode } from "../env";
+import { buildUpstreamHeaders } from "../upstream-headers";
 import { mockHandle } from "../mock/handler";
 
 export interface UpstreamResult {
@@ -27,11 +28,14 @@ export async function callUpstream(r: UpstreamRequest): Promise<UpstreamResult> 
   if (isMockMode()) return mockHandle(r);
 
   const base = (process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:4000/v1").replace(/\/$/, "");
-  const headers: Record<string, string> = { Accept: "application/json" };
-  if (r.body !== undefined) headers["Content-Type"] = "application/json";
-  if (r.accessToken) headers.Authorization = `Bearer ${r.accessToken}`;
-  if (r.idempotencyKey) headers["Idempotency-Key"] = r.idempotencyKey;
-  if (r.ip) headers["X-Forwarded-For"] = r.ip;
+  // The visitor IP travels in X-Trim-Client-IP (trusted by the API only with the BFF key), not X-Forwarded-For.
+  const headers = buildUpstreamHeaders({
+    hasBody: r.body !== undefined,
+    accessToken: r.accessToken,
+    idempotencyKey: r.idempotencyKey,
+    ip: r.ip,
+    bffSecret: getServerEnv().BFF_SHARED_SECRET,
+  });
 
   try {
     const res = await fetch(`${base}/${r.path}${r.query ? `?${r.query}` : ""}`, {

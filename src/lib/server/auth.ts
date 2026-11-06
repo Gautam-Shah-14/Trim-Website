@@ -1,5 +1,6 @@
 import "server-only";
 import type { NextRequest } from "next/server";
+import { visitorIp } from "../upstream-headers";
 import { callUpstream } from "./upstream";
 import type { TokenPair } from "./session";
 
@@ -26,5 +27,5 @@ export function refreshTokens(refreshToken: string, ip?: string): Promise<TokenP
 }
 
 export function clientIp(req: NextRequest | Request): string | undefined {
-  return req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || undefined;
+  return visitorIp(req.headers);
 }
