@@ -29,7 +29,7 @@ export function LoginForm() {
     setBusy(true);
     try {
       const s = await api<SessionInfo>("login", { method: "POST", body: parsed.data, prefix: "/api/auth" });
-      const role = s.user.platformRole;
+      const role = s.user.role;
       const next = params.get("next");
       const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : null;
       router.push(safeNext ?? (role === "admin" || role === "sales_agent" ? "/admin" : "/portal"));

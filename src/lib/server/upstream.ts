@@ -5,7 +5,11 @@ import { mockHandle } from "../mock/handler";
 export interface UpstreamResult {
   status: number;
   json: unknown;
+  /** Rate-limit related response headers worth passing to the browser (Retry-After, RateLimit-*). */
+  headers?: Record<string, string>;
 }
+
+const PASS_HEADERS = ["retry-after", "ratelimit-limit", "ratelimit-remaining", "ratelimit-reset"];
 
 export interface UpstreamRequest {
   method: string;
@@ -45,7 +49,12 @@ export async function callUpstream(r: UpstreamRequest): Promise<UpstreamResult> 
         json = null;
       }
     }
-    return { status: res.status, json };
+    const passed: Record<string, string> = {};
+    for (const h of PASS_HEADERS) {
+      const v = res.headers.get(h);
+      if (v) passed[h] = v;
+    }
+    return { status: res.status, json, ...(Object.keys(passed).length ? { headers: passed } : {}) };
   } catch {
     return {
       status: 502,

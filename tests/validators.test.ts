@@ -57,6 +57,12 @@ describe("registerOwnerSchema", () => {
       expect(fe["salon.pincode"]).toBeTruthy();
     }
   });
+  it("sends inviteCode to the API only when present", () => {
+    const withCode = registerOwnerSchema.parse({ ...validOwner, inviteCode: "abc123" });
+    expect(toRegisterOwnerPayload(withCode)).toMatchObject({ inviteCode: "abc123" });
+    const without = registerOwnerSchema.parse({ ...validOwner, inviteCode: "" });
+    expect(toRegisterOwnerPayload(without)).not.toHaveProperty("inviteCode");
+  });
   it("rejects unknown fields (strict)", () => {
     expect(registerOwnerSchema.safeParse({ ...validOwner, role: "admin" }).success).toBe(false);
   });
@@ -71,7 +77,7 @@ describe("loginSchema / contactSchema", () => {
     expect(contactSchema.safeParse(base).success).toBe(true);
   });
   it("requires a meaningful message", () => {
-    expect(contactSchema.safeParse({ name: "P", email: "p@x.com", message: "short" }).success).toBe(false);
+    expect(contactSchema.safeParse({ name: "Pr", email: "p@x.com", message: "hey" }).success).toBe(false);
   });
 });
 
@@ -82,8 +88,9 @@ describe("plan price editing", () => {
     expect(rupeesToPaise("-5")).toBeNull();
     expect(rupeesToPaise("abc")).toBeNull();
   });
-  it("caps monthly price at ₹1,00,000", () => {
-    expect(planEditSchema.safeParse({ priceMonthlyPaise: 10_000_001, priceAnnualPaise: 1 }).success).toBe(false);
+  it("caps prices at the API limits", () => {
+    expect(planEditSchema.safeParse({ priceMonthlyPaise: 100_000_001, priceAnnualPaise: 1 }).success).toBe(false);
+    expect(planEditSchema.safeParse({ priceMonthlyPaise: 10_000_001, priceAnnualPaise: 1 }).success).toBe(true);
     expect(planEditSchema.safeParse({ priceMonthlyPaise: 59900, priceAnnualPaise: 599900 }).success).toBe(true);
     expect(planEditSchema.safeParse({ priceMonthlyPaise: 59.5, priceAnnualPaise: 1 }).success).toBe(false);
   });

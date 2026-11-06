@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { api, errorMessage } from "@/lib/api-client";
+import { api, apiRaw, errorMessage } from "@/lib/api-client";
 import { formatDate } from "@/lib/format";
 import { DEFAULT_PLANS, formatINR } from "@/lib/pricing";
-import type { AdminStats, ContactMessage, Lead, LeadStage, Plan, Salon } from "@/lib/types";
+import type { AdminStats, ContactMessage, Invite, Lead, LeadStage, Pipeline, Plan, Salon } from "@/lib/types";
 import { useSession } from "@/lib/use-session";
 import { fieldErrors, leadSchema, planEditSchema, rupeesToPaise } from "@/lib/validators";
 import { Field } from "./Field";
@@ -14,12 +14,16 @@ import { Field } from "./Field";
 type TabId = "overview" | "salons" | "plans" | "inbox" | "leads";
 const STAGES: LeadStage[] = ["new", "contacted", "trial", "subscribed", "lost"];
 
+/** Loads a list or object. `truncated` is true when the API reports more pages (meta.nextCursor). */
 function useLoad<T>(path: string, enabled: boolean) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [truncated, setTruncated] = useState(false);
   const reload = useCallback(async () => {
     try {
-      setData(await api<T>(path));
+      const env = await apiRaw<T>(path);
+      setData(env.data);
+      setTruncated(Boolean(env.meta?.nextCursor));
       setError(null);
     } catch (e) {
       setError(errorMessage(e));
@@ -29,8 +33,11 @@ function useLoad<T>(path: string, enabled: boolean) {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- data fetch on mount
     if (enabled) void reload();
   }, [enabled, reload]);
-  return { data, error, reload, setData };
+  return { data, error, reload, setData, truncated };
 }
+
+const MoreNote = ({ show }: { show: boolean }) =>
+  show ? <p className="small muted" style={{ marginTop: 10 }}>Showing the first 100. Narrow the filter to see the rest.</p> : null;
 
 const ErrorBox = ({ msg }: { msg: string | null }) => (msg ? <div className="alert alert--error" role="alert" style={{ marginBottom: 16 }}>{msg}</div> : null);
 
@@ -38,9 +45,10 @@ function Overview() {
   const { data, error } = useLoad<AdminStats>("admin/stats", true);
   if (error) return <ErrorBox msg={error} />;
   if (!data) return <div className="skeleton" style={{ height: 100 }} />;
-  const tiles: [string, number][] = [
-    ["Salons", data.salons.total], ["Awaiting approval", data.salons.pending], ["Approved", data.salons.approved],
-    ["Suspended", data.salons.suspended], ["Users", data.users], ["New messages", data.contactNew], ["Leads", data.leads],
+  const tiles: [string, string][] = [
+    ["Salons", String(data.salons.total)], ["Awaiting approval", String(data.salons.pending)], ["Approved", String(data.salons.approved)],
+    ["Customers", String(data.customers)], ["Bookings, last 30 days", String(data.bookingsLast30Days)], ["New messages", String(data.newContactMessages)],
+    ["Leads", String(data.leads)], ["Subscription receipts, last 30 days", formatINR(data.subscriptionReceiptsLast30DaysPaise)],
   ];
   return (
     <>
@@ -51,8 +59,9 @@ function Overview() {
       </div>
       <h3 style={{ margin: "28px 0 12px" }}>Subscriptions by state</h3>
       <div className="btn-row">
-        {Object.entries(data.subscriptions).map(([k, n]) => <span key={k} className="chip">{k.replace("_", " ")}: {n}</span>)}
-        {Object.keys(data.subscriptions).length === 0 && <span className="muted">No subscriptions yet.</span>}
+        <span className="chip">active: {data.subscriptions.active}</span>
+        <span className="chip">trialing: {data.subscriptions.trialing}</span>
+        <span className="chip chip--danger">past due or halted: {data.subscriptions.troubled}</span>
       </div>
     </>
   );
@@ -60,7 +69,7 @@ function Overview() {
 
 function SalonQueue() {
   const [filter, setFilter] = useState<"pending" | "approved" | "suspended" | "all">("pending");
-  const { data, error, reload } = useLoad<Salon[]>(`admin/salons${filter === "all" ? "" : `?status=${filter}`}`, true);
+  const { data, error, reload, truncated } = useLoad<Salon[]>(`admin/salons?limit=100${filter === "all" ? "" : `&status=${filter}`}`, true);
   const [err, setErr] = useState<string | null>(null);
   async function setStatus(id: string, status: Salon["status"]) {
     try {
@@ -89,7 +98,7 @@ function SalonQueue() {
               {data.map((s) => (
                 <tr key={s.id}>
                   <th scope="row">{s.name}</th>
-                  <td>{s.ownerName ?? "-"}<br /><span className="small muted">{s.ownerEmail}</span></td>
+                  <td>{s.owner?.name ?? "-"}<br /><span className="small muted">{s.owner?.email}</span></td>
                   <td>{s.city ?? "-"}</td>
                   <td>{formatDate(s.createdAt)}</td>
                   <td><span className={`chip ${s.status === "approved" ? "chip--success" : s.status === "pending" ? "chip--amber" : "chip--danger"}`}>{s.status}</span></td>
@@ -105,12 +114,13 @@ function SalonQueue() {
           </table>
         </div>
       )}
+      <MoreNote show={truncated} />
     </>
   );
 }
 
 function PlanEditor() {
-  const { data, error, reload } = useLoad<Plan[]>("plans", true);
+  const { data, error, reload } = useLoad<Plan[]>("admin/plans", true);
   const [edits, setEdits] = useState<Record<string, { m: string; a: string }>>({});
   const [msg, setMsg] = useState<{ kind: "success" | "error"; text: string } | null>(null);
   const plans = data ?? DEFAULT_PLANS;
@@ -121,7 +131,7 @@ function PlanEditor() {
     const a = rupeesToPaise(ed.a);
     const parsed = m === null || a === null ? null : planEditSchema.safeParse({ priceMonthlyPaise: m, priceAnnualPaise: a });
     if (!parsed || !parsed.success) {
-      setMsg({ kind: "error", text: parsed && !parsed.success ? Object.values(fieldErrors(parsed.error)).join(". ") : "Enter valid rupee amounts (max ₹1,00,000 monthly)." });
+      setMsg({ kind: "error", text: parsed && !parsed.success ? Object.values(fieldErrors(parsed.error)).join(". ") : "Enter valid rupee amounts." });
       return;
     }
     try {
@@ -153,7 +163,7 @@ function PlanEditor() {
 }
 
 function Inbox() {
-  const { data, error, reload } = useLoad<ContactMessage[]>("admin/contact-messages", true);
+  const { data, error, reload, truncated } = useLoad<ContactMessage[]>("admin/contact-messages?limit=100", true);
   const [err, setErr] = useState<string | null>(null);
   async function toggle(m: ContactMessage) {
     try {
@@ -184,16 +194,18 @@ function Inbox() {
           ))}
         </ul>
       )}
+      <MoreNote show={truncated} />
     </>
   );
 }
 
 function Leads() {
-  const { data, error, reload } = useLoad<Lead[]>("sales/leads", true);
+  const { data, error, reload, truncated } = useLoad<Lead[]>("sales/leads?limit=100", true);
+  const pipeline = useLoad<Pipeline>("sales/pipeline", true);
   const [v, setV] = useState({ salonName: "", ownerName: "", phone: "", email: "", city: "", source: "", notes: "" });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState<{ kind: "success" | "error"; text: string } | null>(null);
-  const [invite, setInvite] = useState<{ leadName: string; url: string; code: string } | null>(null);
+  const [invite, setInvite] = useState<{ leadName: string; url: string; code: string; expiresAt: string } | null>(null);
 
   async function add(e: FormEvent) {
     e.preventDefault();
@@ -204,7 +216,7 @@ function Leads() {
       await api("sales/leads", { method: "POST", body: parsed.data });
       setV({ salonName: "", ownerName: "", phone: "", email: "", city: "", source: "", notes: "" });
       setMsg({ kind: "success", text: "Lead added." });
-      await reload();
+      await Promise.all([reload(), pipeline.reload()]);
     } catch (er) {
       setMsg({ kind: "error", text: errorMessage(er) });
     }
@@ -212,16 +224,17 @@ function Leads() {
   async function move(l: Lead, stage: LeadStage) {
     try {
       await api(`sales/leads/${l.id}`, { method: "PATCH", body: { stage } });
-      await reload();
+      await Promise.all([reload(), pipeline.reload()]);
     } catch (er) {
       setMsg({ kind: "error", text: errorMessage(er) });
     }
   }
   async function makeInvite(l: Lead) {
     try {
-      const r = await api<{ inviteCode: string; registerUrl: string }>(`sales/leads/${l.id}/invite`, { method: "POST", body: {} });
-      const url = r.registerUrl.startsWith("http") ? r.registerUrl : `${window.location.origin}${r.registerUrl}`;
-      setInvite({ leadName: l.salonName, url, code: r.inviteCode });
+      const r = await api<Invite>(`sales/leads/${l.id}/invite`, { method: "POST", body: {} });
+      const url = r.url.startsWith("http") ? r.url : `${window.location.origin}${r.url}`;
+      setInvite({ leadName: l.salonName, url, code: r.code, expiresAt: r.expiresAt });
+      await Promise.all([reload(), pipeline.reload()]);
     } catch (er) {
       setMsg({ kind: "error", text: errorMessage(er) });
     }
@@ -230,12 +243,13 @@ function Leads() {
 
   return (
     <>
-      <ErrorBox msg={error} />
+      <ErrorBox msg={error ?? pipeline.error} />
+      {pipeline.data && <p className="small muted" style={{ marginBottom: 12 }}>{pipeline.data.total} lead{pipeline.data.total === 1 ? "" : "s"} in your pipeline.</p>}
       {msg && <div className={`alert alert--${msg.kind}`} role={msg.kind === "error" ? "alert" : "status"} style={{ marginBottom: 16 }}>{msg.text}</div>}
       {invite && (
         <div className="callout success" style={{ marginBottom: 20 }} role="status">
           <div style={{ minWidth: 0 }}>
-            <strong>Invite for {invite.leadName}</strong> (code {invite.code})
+            <strong>Invite for {invite.leadName}</strong> (code {invite.code}, valid until {formatDate(invite.expiresAt)})
             <p className="small" style={{ margin: "6px 0 10px", wordBreak: "break-all" }}>{invite.url}</p>
             <div className="btn-row">
               <button type="button" className="btn btn-secondary btn-sm" onClick={() => navigator.clipboard?.writeText(invite.url)}>Copy link</button>
@@ -250,7 +264,7 @@ function Leads() {
         <form className="form" onSubmit={add} noValidate style={{ marginTop: 16 }}>
           <div className="form-row">
             <Field id="l-salon" name="salonName" label="Salon name" required {...bind("salonName")} />
-            <Field id="l-owner" name="ownerName" label="Owner name" required {...bind("ownerName")} />
+            <Field id="l-owner" name="ownerName" label="Owner name" {...bind("ownerName")} />
           </div>
           <div className="form-row">
             <Field id="l-phone" name="phone" label="Phone" type="tel" {...bind("phone")} />
@@ -269,13 +283,14 @@ function Leads() {
         <div className="pipeline">
           {STAGES.map((stage) => {
             const items = data.filter((l) => l.stage === stage);
+            const count = pipeline.data?.stages.find((x) => x.stage === stage)?.count ?? items.length;
             return (
               <section key={stage} className="pipeline-col" aria-labelledby={`st-${stage}`}>
-                <h3 id={`st-${stage}`} style={{ textTransform: "capitalize" }}><span>{stage}</span><span className="chip">{items.length}</span></h3>
+                <h3 id={`st-${stage}`} style={{ textTransform: "capitalize" }}><span>{stage}</span><span className="chip">{count}</span></h3>
                 {items.map((l) => (
                   <article key={l.id} className="lead-card">
                     <strong>{l.salonName}</strong>
-                    <div className="small muted">{l.ownerName}{l.city ? ` · ${l.city}` : ""}</div>
+                    <div className="small muted">{l.ownerName ?? "No owner name"}{l.city ? ` · ${l.city}` : ""}</div>
                     {l.notes && <div className="small" style={{ marginTop: 4 }}>{l.notes}</div>}
                     <div className="field" style={{ marginTop: 8 }}>
                       <label className="sr-only" htmlFor={`mv-${l.id}`}>Stage for {l.salonName}</label>
@@ -291,6 +306,7 @@ function Leads() {
           })}
         </div>
       )}
+      <MoreNote show={truncated} />
     </>
   );
 }
@@ -300,7 +316,7 @@ export function Admin() {
   const { state, logout } = useSession();
   const [tab, setTab] = useState<TabId>("overview");
 
-  const role = state.status === "ready" ? state.session.user.platformRole : null;
+  const role = state.status === "ready" ? state.session.user.role : null;
   const allowed = role === "admin" || role === "sales_agent";
 
   useEffect(() => {

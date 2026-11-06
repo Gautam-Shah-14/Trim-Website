@@ -3,7 +3,7 @@ import { registerOwnerSchema, toRegisterOwnerPayload, fieldErrors } from "@/lib/
 import { callUpstream, errorJson } from "@/lib/server/upstream";
 import { clientIp } from "@/lib/server/auth";
 import { isSameOrigin, setCtxCookie, setTokenCookies } from "@/lib/server/session";
-import type { Membership, User } from "@/lib/types";
+import type { AuthResult } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -11,7 +11,10 @@ function bad(status: number, code: string, message: string, details?: { field: s
   return NextResponse.json(errorJson(status, code, message, details).json, { status });
 }
 
-/** Re-validates server-side (never trust the browser), registers, then signs the new owner in. */
+/**
+ * Re-validates server-side (never trust the browser) and calls POST /auth/register-owner, which
+ * returns an AuthResult (tokens + user + memberships + salon), so the owner is signed in directly.
+ */
 export async function POST(req: NextRequest) {
   if (!isSameOrigin(req)) return bad(403, "FORBIDDEN", "Cross-origin request blocked.");
   let raw: unknown;
@@ -26,23 +29,15 @@ export async function POST(req: NextRequest) {
     return bad(422, "VALIDATION_FAILED", "Please check the highlighted fields.", Object.entries(fe).map(([field, issue]) => ({ field, issue })));
   }
 
-  const ip = clientIp(req);
-  const reg = await callUpstream({ method: "POST", path: "auth/register-owner", body: toRegisterOwnerPayload(parsed.data), ip });
-  if (reg.status >= 300) return NextResponse.json(reg.json, { status: reg.status });
+  const reg = await callUpstream({ method: "POST", path: "auth/register-owner", body: toRegisterOwnerPayload(parsed.data), ip: clientIp(req) });
+  const data = (reg.json as { data?: AuthResult } | null)?.data;
+  if (reg.status >= 300 || !data) return NextResponse.json(reg.json, { status: reg.status, headers: reg.headers });
 
-  const login = await callUpstream({
-    method: "POST",
-    path: "auth/login",
-    body: { identifier: parsed.data.email, password: parsed.data.password, deviceLabel: "website", client: "website" },
-    ip,
-  });
-  const data = (login.json as { data?: { accessToken: string; refreshToken: string; user: User; memberships: Membership[] } } | null)?.data;
-  if (login.status !== 200 || !data) {
-    // Account exists but auto sign-in failed: let the user sign in manually.
-    return NextResponse.json({ data: { registered: true, signedIn: false } }, { status: 201 });
+  const signedIn = Boolean(data.accessToken && data.refreshToken);
+  const res = NextResponse.json({ data: { registered: true, signedIn, user: data.user, memberships: data.memberships, salon: data.salon } }, { status: 201 });
+  if (signedIn) {
+    setTokenCookies(res, { accessToken: data.accessToken, refreshToken: data.refreshToken });
+    setCtxCookie(res, { user: data.user, memberships: data.memberships });
   }
-  const res = NextResponse.json({ data: { registered: true, signedIn: true, user: data.user, memberships: data.memberships } }, { status: 201 });
-  setTokenCookies(res, { accessToken: data.accessToken, refreshToken: data.refreshToken });
-  setCtxCookie(res, { user: data.user, memberships: data.memberships });
   return res;
 }

@@ -35,19 +35,19 @@ const optionalBlank = <T extends z.ZodType>(schema: T) =>
 
 export const registerOwnerSchema = z
   .object({
-    fullName: text(2, 80, "Your name"),
+    fullName: text(2, 120, "Your name"),
     phone: phoneE164,
     email,
     password,
     confirmPassword: z.string(),
     salon: z.object({
-      name: text(2, 100, "Salon name"),
-      city: text(2, 60, "City"),
-      state: optionalBlank(z.string().trim().max(60)),
+      name: text(2, 120, "Salon name"),
+      city: text(2, 80, "City"),
+      state: optionalBlank(z.string().trim().max(80)),
       pincode: optionalBlank(z.string().trim().regex(/^[1-9]\d{5}$/, "Enter a 6-digit PIN code")),
       addressLine: optionalBlank(z.string().trim().max(200)),
     }),
-    acceptTerms: z.literal(true, { error: "Please accept the Terms and Privacy Policy" }),
+    acceptTerms: z.literal(true, { error: "Please accept the terms of use and privacy policy" }),
     inviteCode: optionalBlank(z.string().trim().max(64)),
   })
   .strict()
@@ -55,10 +55,10 @@ export const registerOwnerSchema = z
 
 export type RegisterOwnerInput = z.infer<typeof registerOwnerSchema>;
 
-/** The body actually sent to POST /auth/register-owner. */
+/** The body actually sent to POST /auth/register-owner (openapi.yaml; inviteCode is optional). */
 export function toRegisterOwnerPayload(v: RegisterOwnerInput) {
-  const { fullName, phone, email, password, salon } = v;
-  return { fullName, phone, email, password, salon };
+  const { fullName, phone, email, password, salon, inviteCode } = v;
+  return { fullName, phone, email, password, salon, ...(inviteCode ? { inviteCode } : {}) };
 }
 
 export const loginSchema = z
@@ -71,11 +71,11 @@ export type LoginInput = z.infer<typeof loginSchema>;
 
 export const contactSchema = z
   .object({
-    name: text(2, 80, "Name"),
+    name: text(2, 120, "Name"),
     email,
     phone: optionalBlank(phoneE164),
-    salonName: optionalBlank(z.string().trim().max(100)),
-    message: text(10, 2000, "Message"),
+    salonName: optionalBlank(z.string().trim().max(120)),
+    message: text(5, 4000, "Message"),
     /** Honeypot: real users never fill this. */
     website: z.string().max(0, "Invalid submission").default(""),
   })
@@ -88,20 +88,21 @@ export const checkoutSchema = z
 
 export const leadSchema = z
   .object({
-    salonName: text(2, 100, "Salon name"),
-    ownerName: text(2, 80, "Owner name"),
+    salonName: text(2, 120, "Salon name"),
+    ownerName: optionalBlank(z.string().trim().max(120)),
     phone: optionalBlank(phoneE164),
     email: optionalBlank(email),
-    city: optionalBlank(z.string().trim().max(60)),
+    city: optionalBlank(z.string().trim().max(80)),
     source: optionalBlank(z.string().trim().max(60)),
-    notes: optionalBlank(z.string().trim().max(1000)),
+    notes: optionalBlank(z.string().trim().max(4000)),
   })
   .strict();
 
 export const planEditSchema = z
   .object({
-    priceMonthlyPaise: z.number().int().min(0).max(10_000_000),
-    priceAnnualPaise: z.number().int().min(0).max(100_000_000),
+    // Limits mirror PATCH /admin/plans/{code} in openapi.yaml.
+    priceMonthlyPaise: z.number().int().min(0).max(100_000_000),
+    priceAnnualPaise: z.number().int().min(0).max(1_000_000_000),
   })
   .strict();
 

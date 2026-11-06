@@ -27,7 +27,8 @@ const BODY_SCHEMAS: { test: (m: string, p: string) => boolean; schema: ZodType }
 ];
 
 function json(r: UpstreamResult) {
-  return r.status === 204 ? new NextResponse(null, { status: 204 }) : NextResponse.json(r.json, { status: r.status });
+  const init = { status: r.status, headers: r.headers };
+  return r.status === 204 ? new NextResponse(null, init) : NextResponse.json(r.json, init);
 }
 
 async function handle(req: NextRequest, ctx: Ctx) {

@@ -3,7 +3,7 @@ import { loginSchema, fieldErrors } from "@/lib/validators";
 import { callUpstream, errorJson } from "@/lib/server/upstream";
 import { clientIp } from "@/lib/server/auth";
 import { isSameOrigin, setCtxCookie, setTokenCookies } from "@/lib/server/session";
-import type { Membership, User } from "@/lib/types";
+import type { AuthResult } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -31,8 +31,8 @@ export async function POST(req: NextRequest) {
     body: { ...parsed.data, deviceLabel: "website", client: "website" },
     ip: clientIp(req),
   });
-  const data = (up.json as { data?: { accessToken: string; refreshToken: string; user: User; memberships: Membership[] } } | null)?.data;
-  if (up.status !== 200 || !data) return NextResponse.json(up.json, { status: up.status });
+  const data = (up.json as { data?: AuthResult } | null)?.data;
+  if (up.status !== 200 || !data) return NextResponse.json(up.json, { status: up.status, headers: up.headers });
 
   const res = NextResponse.json({ data: { user: data.user, memberships: data.memberships } });
   setTokenCookies(res, { accessToken: data.accessToken, refreshToken: data.refreshToken });

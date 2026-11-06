@@ -9,6 +9,7 @@ import { DEFAULT_PLANS, formatINR, planCardModel, sortActivePlans } from "@/lib/
 import { isCheckoutConfirmed, openRazorpayCheckout, pollSubscription, type CheckoutTarget } from "@/lib/razorpay";
 import type { CheckoutResult, Interval, Plan, Receipt, Salon, Subscription } from "@/lib/types";
 import { useSession } from "@/lib/use-session";
+import { LEGAL_LINKS } from "@/lib/legal";
 import { DownloadCards } from "./DownloadCards";
 
 const READ_ONLY = new Set(["halted", "cancelled", "expired"]);
@@ -80,13 +81,16 @@ export function Portal() {
         setBusy("confirming");
         setNotice({ kind: "info", text: "Payment submitted. We are waiting for confirmation from Razorpay. This usually takes a few seconds." });
         abortRef.current = new AbortController();
+        const wasTrialing = sub?.status === "trialing";
         const final = await pollSubscription(() => api<Subscription>(`salons/${salonId}/subscription`), (s) => isCheckoutConfirmed(s, target), { signal: abortRef.current.signal });
         await reload(salonId);
         setBusy("idle");
         setNotice(
           final
             ? { kind: "success", text: "Payment confirmed. Your subscription is active. A receipt will appear below." }
-            : { kind: "info", text: "We have not received confirmation yet. If money was deducted, it will show up here shortly; refresh in a minute or contact us." },
+            : wasTrialing
+              ? { kind: "info", text: "Your payment method was submitted. While your trial runs the first charge happens when the trial ends, so the status stays on trial until then. If it does not update after that, contact us." }
+              : { kind: "info", text: "We have not received confirmation yet. If money was deducted, it will show up here shortly; refresh in a minute or contact us." },
         );
       };
 
@@ -111,7 +115,8 @@ export function Portal() {
   async function cancelAtPeriodEnd() {
     if (!salonId || !window.confirm("Cancel at the end of the current period? You keep access until then.")) return;
     try {
-      await api(`salons/${salonId}/subscription/cancel`, { method: "POST", body: {} });
+      const view = await api<Subscription>(`salons/${salonId}/subscription/cancel`, { method: "POST", body: {} });
+      setSub(view);
       await reload(salonId);
       setNotice({ kind: "success", text: "Your subscription will end at the close of the current period." });
     } catch (e) {
@@ -134,7 +139,7 @@ export function Portal() {
           <h1 style={{ fontSize: "clamp(1.8rem, 4vw, 2.4rem)" }}>Hello, {user.fullName.split(" ")[0]}</h1>
         </div>
         <div className="btn-row">
-          {(user.platformRole === "admin" || user.platformRole === "sales_agent") && <Link href="/admin" className="btn btn-secondary btn-sm">Admin console</Link>}
+          {(user.role === "admin" || user.role === "sales_agent") && <Link href="/admin" className="btn btn-secondary btn-sm">Admin console</Link>}
           <button type="button" className="btn btn-secondary btn-sm" onClick={logout}>Sign out</button>
         </div>
       </div>
@@ -187,7 +192,13 @@ export function Portal() {
                 {sub.status === "past_due" && <div className="callout" style={{ marginTop: 16 }}>Your last payment did not go through. You have a 7-day grace period with full access; please update payment in Razorpay or subscribe again.</div>}
 
                 <hr />
-                <h3 style={{ fontSize: "1.05rem", marginBottom: 12 }}>{sub.status === "active" ? "Change plan" : "Start or upgrade your plan"}</h3>
+                {sub.status === "active" && !sub.cancelAtPeriodEnd ? (
+                  <div className="callout info">
+                    <div>You are subscribed. To switch plan, cancel at the end of the period below, then choose a new plan here once the period ends. See the <Link href="/legal/refund-cancellation">refund and cancellation notice</Link>.</div>
+                  </div>
+                ) : (
+                <>
+                <h3 style={{ fontSize: "1.05rem", marginBottom: 12 }}>{sub.status === "active" ? "Choose a new plan" : "Start or upgrade your plan"}</h3>
                 <div className="form">
                   <div className="form-row">
                     <div className="field">
@@ -211,10 +222,15 @@ export function Portal() {
                     return <p className="small muted" aria-live="polite">{m.priceLabel} {m.perLabel}. {m.note}</p>;
                   })()}
                   <button type="button" className="btn btn-primary" onClick={startCheckout} disabled={busy !== "idle" || salon?.status === "suspended"}>
-                    {busy === "starting" ? "Opening checkout..." : busy === "confirming" ? "Confirming payment..." : sub.status === "active" ? "Change plan with Razorpay" : "Subscribe with Razorpay"}
+                    {busy === "starting" ? "Opening checkout..." : busy === "confirming" ? "Confirming payment..." : "Subscribe with Razorpay"}
                   </button>
-                  <p className="small muted">Payments are processed securely by Razorpay. Your subscription is confirmed only after Razorpay notifies our server.</p>
+                  <p className="small muted">
+                    By subscribing you agree to the <a href={LEGAL_LINKS.terms.url} target="_blank" rel="noopener noreferrer">{LEGAL_LINKS.terms.label}</a> and the{" "}
+                    <Link href="/legal/refund-cancellation" target="_blank">refund and cancellation notice</Link>. Payments are processed by Razorpay; your subscription is confirmed only after Razorpay notifies our server.
+                  </p>
                 </div>
+                </>
+                )}
                 {sub.status === "active" && !sub.cancelAtPeriodEnd && (
                   <button type="button" className="btn btn-ghost btn-sm" style={{ marginTop: 12 }} onClick={cancelAtPeriodEnd}>Cancel at end of period</button>
                 )}

@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { ApiError, api, errorMessage } from "@/lib/api-client";
 import { fieldErrors, registerOwnerSchema } from "@/lib/validators";
+import { LEGAL_LINKS } from "@/lib/legal";
 import { Field } from "./Field";
 
 type Values = {
@@ -19,7 +20,7 @@ const EMPTY: Values = {
 /** Maps server field names (e.g. "salon.name") onto our flat form keys. */
 const SERVER_FIELD_MAP: Record<string, string> = {
   fullName: "fullName", phone: "phone", email: "email", password: "password",
-  "salon.name": "salonName", "salon.city": "city", "salon.state": "state", "salon.pincode": "pincode", "salon.addressLine": "addressLine",
+  "salon.name": "salonName", "salon.city": "city", "salon.state": "state", "salon.pincode": "pincode", "salon.addressLine": "addressLine", inviteCode: "inviteCode",
 };
 
 export function RegisterForm() {
@@ -79,7 +80,8 @@ export function RegisterForm() {
   return (
     <form className="form" onSubmit={onSubmit} noValidate aria-describedby={formError ? "form-err" : undefined}>
       {formError && <div id="form-err" className="alert alert--error" role="alert">{formError}</div>}
-      {invite && <div className="alert alert--info">You are using an invitation, so some details are filled in for you.</div>}
+      {invite && !errors.inviteCode && <div className="alert alert--info">You are registering with an invitation code.</div>}
+      {errors.inviteCode && <div className="alert alert--error" role="alert">This invitation code is {errors.inviteCode}. Ask us for a new link, or register without one.</div>}
 
       <fieldset style={{ border: 0, padding: 0, margin: 0, display: "grid", gap: 18 }}>
         <legend className="t-h3" style={{ padding: 0, marginBottom: 12, font: "700 1.15rem var(--font-heading)" }}>About you</legend>
@@ -114,8 +116,9 @@ export function RegisterForm() {
             aria-invalid={errors.acceptTerms ? true : undefined} aria-describedby={errors.acceptTerms ? "terms-err" : undefined}
           />
           <span>
-            I have read and agree to the <Link href="/legal/terms" target="_blank">Terms of Service</Link> and the{" "}
-            <Link href="/legal/privacy" target="_blank">Privacy Policy</Link>.
+            I agree to the <a href={LEGAL_LINKS.terms.url} target="_blank" rel="noopener noreferrer">{LEGAL_LINKS.terms.label}</a> and have read the{" "}
+            <a href={LEGAL_LINKS.privacy.url} target="_blank" rel="noopener noreferrer">{LEGAL_LINKS.privacy.label}</a> (both on tokenburners.co.in, new tab) and the{" "}
+            <Link href="/legal/refund-cancellation" target="_blank">refund and cancellation notice</Link>.
           </span>
         </label>
         {errors.acceptTerms && <span id="terms-err" className="error" role="alert">{errors.acceptTerms}</span>}
