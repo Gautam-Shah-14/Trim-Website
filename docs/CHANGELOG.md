@@ -12,6 +12,7 @@ All notable changes to the Trim website are documented here. Format: [Keep a Cha
 
 ### Changed
 - Trial copy: removed "14-day trial at Pro level when you register". Founding salons (joined the waitlist before launch) get 2 months of Starter free from first login after launch (card required to start, card only for now); salons that join after launch get the standard 14-day trial. Pricing shows "Prices apply from launch."; refund and cancellation notice updated to match.
+- Refund and cancellation notice, "Changing plan": salons can switch to Pro or buy monthly/annual at any time (also during a trial), charged from the day they switch; paid periods are not refunded. Note: the owner portal and API still use cancel-then-resubscribe until the plan-change flow ships (Phase 2, before launch).
 - Removed location wording ("Search nearby salons", "Indian salons" in metadata).
 - `.form-row` aligns fields to the top (an input no longer stretches when its neighbour has a hint).
 

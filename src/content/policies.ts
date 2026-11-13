@@ -50,7 +50,7 @@ export const POLICIES: Policy[] = [
         after: ["Approved refunds go back to the original payment method through Razorpay. Banks can take 5 to 10 working days to show them."],
       },
       { h: "Failed payments", p: ["If a renewal fails, you get a 7-day grace period with full access while the payment is retried. If it still fails, the subscription pauses and the salon becomes read-only until payment succeeds."] },
-      { h: "Changing plan", p: ["To move between Starter and Pro, cancel at the end of the period and subscribe to the new plan from the owner portal."] },
+      { h: "Changing plan", p: ["You can switch from Starter to Pro, or buy a monthly or annual plan, at any time from the owner portal, including during a free trial. The new plan is charged from the day you switch. A billing period you have already paid for is not refunded (see Refunds above)."] },
       { h: "Customers", p: ["Customers pay Trim nothing. Refunds for salon services are the salon's call. You can cancel a booking in the app up to the salon's cut-off time."] },
       { h: "Ask us", p: [`Email ${EMAIL} with your salon name and the payment details.`] },
     ],
