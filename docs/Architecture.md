@@ -110,7 +110,7 @@ Where openapi.yaml has loose `additionalProperties: true` schemas (SubscriptionV
 | Subscription | `planCode, interval, status, trialEndsAt, currentPeriodEnd, compUntil, cancelAtPeriodEnd, razorpaySubscriptionId, entitlements, limits, usage{activeStaff,customRoles}, recentReceipts`; cancel returns the same view |
 | Checkout | `{razorpaySubscriptionId, keyId}`; 409 `ALREADY_SUBSCRIBED` when active and not cancelling, 409 `PLAN_NOT_CONFIGURED` |
 | AdminSalon | salon fields + `subscription{status,planCode,trialEndsAt,compUntil}` + `owner{name,email,phone}` |
-| AdminStats | `customers, salons{total,pending,approved}, subscriptions{active,trialing,troubled}, bookingsLast30Days, newContactMessages, subscriptionReceiptsLast30DaysPaise, leads` |
+| AdminStats | optional `activeUsers{asOf,dau,wau,mau,byRole{customer,salon_user},series[{day,dau}]}` (last 30 IST days, gaps = 0; section hidden if absent), `customers, salons{total,pending,approved}, subscriptions{active,trialing,troubled}, bookingsLast30Days, newContactMessages, subscriptionReceiptsLast30DaysPaise, leads` |
 | Leads | `ownerName` nullable, `ownerAgentId`; sales agents only see their own, admins all |
 | Invite | `{code, url, expiresAt}`; creating one moves a `new` lead to `contacted` |
 | Pipeline | `{stages:[{stage,count}], total}` |

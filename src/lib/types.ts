@@ -1,3 +1,4 @@
+import type { ActiveUsers } from "./active-users";
 /** Types mirror the API contract in the platform spec section 6 (camelCase JSON). */
 export type Interval = "monthly" | "annual";
 export type PlatformRole = "customer" | "salon_user" | "admin" | "sales_agent";
@@ -141,6 +142,8 @@ export interface AdminStats {
   newContactMessages: number;
   subscriptionReceiptsLast30DaysPaise: number;
   leads: number;
+  /** Absent on older APIs; the admin UI then hides the section. */
+  activeUsers?: ActiveUsers;
 }
 
 /** POST /sales/leads/:id/invite */

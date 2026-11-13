@@ -9,6 +9,7 @@ import { DEFAULT_PLANS, formatINR } from "@/lib/pricing";
 import type { AdminStats, ContactMessage, Invite, Lead, LeadStage, Pipeline, Plan, Salon } from "@/lib/types";
 import { useSession } from "@/lib/use-session";
 import { fieldErrors, leadSchema, planEditSchema, rupeesToPaise } from "@/lib/validators";
+import { ActiveUsersSection } from "./ActiveUsersSection";
 import { Field } from "./Field";
 
 type TabId = "overview" | "salons" | "plans" | "inbox" | "leads";
@@ -63,6 +64,7 @@ function Overview() {
         <span className="chip">trialing: {data.subscriptions.trialing}</span>
         <span className="chip chip--danger">past due or halted: {data.subscriptions.troubled}</span>
       </div>
+      <ActiveUsersSection data={data.activeUsers} />
     </>
   );
 }

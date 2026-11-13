@@ -4,6 +4,9 @@ All notable changes to the Trim website are documented here. Format: [Keep a Cha
 
 ## [Unreleased]
 
+### Added
+- Admin overview: active users (DAU, WAU, MAU with customer/salon split), stickiness (DAU/MAU, one decimal, em dash when MAU is 0) and a 30-day DAU bar chart in plain SVG with a screen-reader table. Reads the optional `activeUsers` field of `GET /admin/stats` and hides the section when an older API omits it; missing days are filled with 0. Mock fixture included.
+
 ### Security
 - Per-visitor rate limiting behind Vercel/Render (QA D-01): every BFF call to the API now sends `X-Trim-BFF-Key` (new server-only `BFF_SHARED_SECRET`, min 24 chars, validated at start-up) and `X-Trim-Client-IP` (first valid `x-forwarded-for` / `x-real-ip` entry; omitted when not a real IP). Incoming `X-Trim-*` headers are stripped; `X-Forwarded-For` is no longer forwarded. Needs the matching API change.
 - No secret literal in the repo: outside production the session and BFF secrets are random per process (QA D-11).

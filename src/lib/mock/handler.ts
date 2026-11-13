@@ -6,6 +6,7 @@
  *   pending@trim.test -> owner whose salon awaits approval
  *   admin@trim.test   -> admin     agent@trim.test -> sales_agent
  */
+import type { ActiveUsers } from "../active-users";
 import { DEFAULT_PLANS } from "../pricing";
 import type {
   AdminStats, AuthResult, ContactMessage, Invite, Lead, LeadStage, Membership, Pipeline, Plan, Receipt, Salon, Subscription, User,
@@ -120,6 +121,25 @@ function subView(s: MockState, id: string) {
   const { polls: _p, pendingActivation: _q, ...pub } = s.subs[id]!;
   void _p; void _q;
   return { ...pub, entitlements: { desktopAccess: pub.planCode === "pro" }, limits: {}, recentReceipts: (s.receipts[id] ?? []).slice(0, 5) };
+}
+
+/** Realistic active-user fixture: weekday/weekend rhythm, a slow upward trend, and two days missing (the API omits zero days). */
+function mockActiveUsers(): ActiveUsers {
+  const asOf = new Date(Date.now() + 5.5 * 3_600_000).toISOString().slice(0, 10); // IST date
+  const end = Date.parse(asOf + "T00:00:00Z");
+  const series: { day: string; dau: number }[] = [];
+  for (let i = 29; i >= 0; i--) {
+    if (i === 12 || i === 13) continue;
+    const d = new Date(end - i * 86_400_000);
+    const weekend = d.getUTCDay() === 0 || d.getUTCDay() === 6;
+    series.push({ day: d.toISOString().slice(0, 10), dau: Math.round((weekend ? 58 : 41) + (29 - i) * 0.8 + ((i * 7) % 5)) });
+  }
+  const dau = series[series.length - 1]!.dau;
+  return {
+    asOf, dau, wau: 212, mau: 486,
+    byRole: { customer: { dau: dau - 9, wau: 181, mau: 431 }, salon_user: { dau: 9, wau: 31, mau: 55 } },
+    series,
+  };
 }
 
 type Body = Record<string, unknown>;
@@ -268,6 +288,7 @@ export function mockHandle(r: Req): Result {
         newContactMessages: s.contacts.filter((x) => x.status === "new").length,
         subscriptionReceiptsLast30DaysPaise: Object.values(s.receipts).flat().reduce((n, x) => n + x.amountPaise, 0),
         leads: s.leads.length,
+        activeUsers: mockActiveUsers(),
       };
       return ok(stats);
     }
