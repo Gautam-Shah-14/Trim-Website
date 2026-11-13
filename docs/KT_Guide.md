@@ -48,6 +48,13 @@ Edit `public/downloads.json`: set `url` (https) plus optional `version`, `sha256
 
 Browser code: `api<T>("path")` from `src/lib/api-client.ts` (goes to `/api/proxy/path`). If the path is a new area, add its pattern to `ALLOWED` in the proxy handler. For write bodies, add a zod schema to `BODY_SCHEMAS` there.
 
+## Founding-salon waitlist
+
+- Wording: edit `src/content/founding-terms.ts` only (offer, card note, consent line, success text, the trial terms list).
+- Try errors in mock mode with emails containing `closed` (409), `ratelimit` (429), `servererror` (500), `invalid` (422).
+- Launch day: set `NEXT_PUBLIC_WAITLIST_MODE=0` in Vercel and redeploy (build-time value). That restores `/register`, the "Register your salon" CTAs and the 14-day-trial copy; the waitlist page stays reachable but the API answers 409 `WAITLIST_CLOSED` once it is closed there.
+- Screenshots for review: `node ../qa/waitlist-shots.cjs http://localhost:3100` (writes to `qa/reports/waitlist-review/`).
+
 ## Environment
 
 See the table in `README.md`. Only `NEXT_PUBLIC_*` are browser-visible. `SESSION_SECRET` is required in production (>= 32 random characters). Never commit `.env*` (only `.env.example`). The Razorpay key id comes from the API.

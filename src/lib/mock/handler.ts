@@ -171,6 +171,19 @@ export function mockHandle(r: Req): Result {
     return { status: 201, json: { data: { ok: true } } };
   }
 
+  // ---- founding-salon waitlist. Test emails: "closed" -> 409, "ratelimit" -> 429, "servererror" -> 500.
+  if (a === "waitlist") {
+    if (m === "GET" && b === "status") return ok({ open: true });
+    if (m === "POST" && !b) {
+      const email = String(body.email ?? "").toLowerCase();
+      if (email.includes("closed")) return err(409, "CONFLICT", "The waitlist is closed.", { reason: "WAITLIST_CLOSED" });
+      if (email.includes("ratelimit")) return err(429, "RATE_LIMITED", "Too many requests.", { headers: { "retry-after": "30" } });
+      if (email.includes("servererror")) return err(500, "INTERNAL", "Something went wrong.");
+      if (email.includes("invalid")) return invalid("email", "This email address cannot receive mail");
+      return { status: 201, json: { data: { status: "joined", founding: true, createdAt: new Date().toISOString() } } };
+    }
+  }
+
   // ---- auth
   if (a === "auth") {
     if (m === "POST" && b === "login") {

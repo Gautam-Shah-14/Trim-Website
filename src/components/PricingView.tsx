@@ -3,6 +3,9 @@
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import { api } from "@/lib/api-client";
+import { FOUNDING } from "@/content/founding-terms";
+import { isWaitlistMode } from "@/lib/launch";
+import { WaitlistCta } from "./WaitlistCta";
 import { DEFAULT_PLANS, buildComparison, planCardModel, sortActivePlans } from "@/lib/pricing";
 import type { Interval, Plan } from "@/lib/types";
 import { CheckIcon, InfoIcon, MinusIcon } from "./Icons";
@@ -32,6 +35,7 @@ export function PricingView({ initialInterval = "monthly" }: { initialInterval?:
   const [plans, setPlans] = useState<Plan[]>(sortActivePlans(DEFAULT_PLANS));
   const [live, setLive] = useState<"loading" | "live" | "fallback">("loading");
   const labelId = useId();
+  const waitlist = isWaitlistMode();
 
   useEffect(() => {
     let cancelled = false;
@@ -67,8 +71,7 @@ export function PricingView({ initialInterval = "monthly" }: { initialInterval?:
           ))}
         </div>
         <p className="small muted" style={{ marginTop: 10 }} aria-live="polite">
-          {interval === "annual" ? "Annual billing is charged once a year." : "Monthly billing is charged every month. Switch to annual to pay less over the year."}
-        </p>
+          {interval === "annual" ? "Annual billing is charged once a year." : "Monthly billing is charged every month. Switch to annual to pay less over the year."}        </p>
       </div>
 
       <div className="grid grid-2" style={{ maxWidth: 820, marginInline: "auto" }}>
@@ -77,7 +80,9 @@ export function PricingView({ initialInterval = "monthly" }: { initialInterval?:
           const featured = plan.code === "pro";
           return (
             <article key={plan.code} className={`card plan${featured ? " plan--featured" : ""}`} aria-labelledby={`plan-${plan.code}`}>
-              {featured && <span className="chip chip--amber" style={{ position: "absolute", top: -14, right: 20 }}>14-day trial included</span>}
+              {waitlist
+                ? plan.code === "starter" && <span className="chip chip--amber" style={{ position: "absolute", top: -14, right: 20 }}>Founding salons: 2 months free</span>
+                : featured && <span className="chip chip--amber" style={{ position: "absolute", top: -14, right: 20 }}>14-day trial included</span>}
               <h2 className="card-title" id={`plan-${plan.code}`}>{m.name}</h2>
               <p className="price" aria-live="polite">
                 {m.priceLabel} <small>{m.perLabel}</small>
@@ -88,9 +93,12 @@ export function PricingView({ initialInterval = "monthly" }: { initialInterval?:
                   <li key={h}><CheckIcon className="check" />{h}</li>
                 ))}
               </ul>
-              <Link href={`/register?plan=${plan.code}&interval=${interval}`} className={`btn ${featured ? "btn-primary" : "btn-secondary"} btn-block`}>
-                Start with {m.name}
-              </Link>
+              <WaitlistCta
+                block
+                className={`btn ${featured ? "btn-primary" : "btn-secondary"} btn-block`}
+                launchHref={`/register?plan=${plan.code}&interval=${interval}`}
+                launchLabel={`Start with ${m.name}`}
+              />
             </article>
           );
         })}
@@ -99,7 +107,16 @@ export function PricingView({ initialInterval = "monthly" }: { initialInterval?:
       <div className="callout" style={{ maxWidth: 820, marginInline: "auto", marginTop: 28 }}>
         <InfoIcon style={{ flex: "none", marginTop: 2 }} />
         <div>
-          <strong>Founding-salon offer.</strong> Early salons can ask us about extended trials or complimentary periods. We arrange these personally, so <Link href="/contact">get in touch</Link> before you subscribe.
+          {waitlist ? (
+            <>
+              <strong>Founding-salon offer.</strong> {FOUNDING.pricesFromLaunch} {FOUNDING.trialsExplained} {FOUNDING.cardNote}{" "}
+              <Link href="/waitlist#terms">Trial terms</Link>
+            </>
+          ) : (
+            <>
+              <strong>Free trial.</strong> Every new salon starts with a 14-day trial. Questions first? <Link href="/contact">Get in touch</Link>.
+            </>
+          )}
         </div>
       </div>
 

@@ -9,6 +9,8 @@ const publicSchema = z.object({
   NEXT_PUBLIC_SITE_URL: z.string().url().default("http://localhost:3000"),
   NEXT_PUBLIC_API_BASE_URL: z.string().url().default("http://localhost:4000/v1"),
   NEXT_PUBLIC_USE_MOCK: z.enum(["0", "1"]).default("0"),
+  /** "1" (default) = pre-launch founding-salon waitlist, registration closed; "0" = registration open. */
+  NEXT_PUBLIC_WAITLIST_MODE: z.enum(["0", "1"]).default("1"),
 });
 
 const serverSchema = z.object({
@@ -36,6 +38,7 @@ export function getPublicEnv(): PublicEnv {
     NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL || undefined,
     NEXT_PUBLIC_API_BASE_URL: process.env.NEXT_PUBLIC_API_BASE_URL || undefined,
     NEXT_PUBLIC_USE_MOCK: process.env.NEXT_PUBLIC_USE_MOCK || undefined,
+    NEXT_PUBLIC_WAITLIST_MODE: process.env.NEXT_PUBLIC_WAITLIST_MODE || undefined,
   });
 }
 

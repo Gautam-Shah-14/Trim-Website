@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { api, errorMessage } from "@/lib/api-client";
+import { isWaitlistMode } from "@/lib/launch";
 import { fieldErrors, loginSchema } from "@/lib/validators";
 import type { SessionInfo } from "@/lib/types";
 import { Field } from "./Field";
@@ -48,7 +49,7 @@ export function LoginForm() {
       <Field id="password" name="password" label="Password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} error={errors.password} />
       <button type="submit" className="btn btn-primary btn-block" disabled={busy}>{busy ? "Signing in..." : "Sign in"}</button>
       <p className="small muted">
-        New to Trim? <Link href="/register">Register your salon</Link>. Forgot your password? <Link href="/contact">Contact us</Link>.
+        New to Trim? {isWaitlistMode() ? <Link href="/waitlist">Join the waitlist</Link> : <Link href="/register">Register your salon</Link>}. Forgot your password? <Link href="/contact">Contact us</Link>.
       </p>
     </form>
   );

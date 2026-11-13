@@ -35,7 +35,13 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
   async redirects() {
-    return LEGAL_REDIRECTS.map((r) => ({ ...r, permanent: true }));
+    const legal = LEGAL_REDIRECTS.map((r) => ({ ...r, permanent: true }));
+    // Pre-launch (NEXT_PUBLIC_WAITLIST_MODE unset or "1"): no registration, salons join the waitlist.
+    // Temporary (307) so search engines and browsers forget it after launch (flag "0").
+    const waitlist = process.env.NEXT_PUBLIC_WAITLIST_MODE !== "0"
+      ? [{ source: "/register", destination: "/waitlist", permanent: false }]
+      : [];
+    return [...legal, ...waitlist];
   },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];

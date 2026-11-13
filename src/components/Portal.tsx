@@ -10,6 +10,7 @@ import { isCheckoutConfirmed, openRazorpayCheckout, pollSubscription, type Check
 import type { CheckoutResult, Interval, Plan, Receipt, Salon, Subscription } from "@/lib/types";
 import { useSession } from "@/lib/use-session";
 import { LEGAL_LINKS } from "@/lib/legal";
+import { isWaitlistMode } from "@/lib/launch";
 import { DownloadCards } from "./DownloadCards";
 
 const READ_ONLY = new Set(["halted", "cancelled", "expired"]);
@@ -148,7 +149,7 @@ export function Portal() {
       {loadError && <div className="alert alert--error" role="alert" style={{ marginBottom: 20 }}>{loadError}</div>}
 
       {memberships.length === 0 ? (
-        <div className="card"><p>No salon is linked to this account yet. <Link href="/register">Register a salon</Link> or <Link href="/contact">contact us</Link>.</p></div>
+        <div className="card"><p>No salon is linked to this account yet. {isWaitlistMode() ? <Link href="/waitlist">Join the waitlist</Link> : <Link href="/register">Register a salon</Link>} or <Link href="/contact">contact us</Link>.</p></div>
       ) : (
         <div className="grid grid-2" style={{ alignItems: "start" }}>
           <section className="card" aria-labelledby="salon-h">

@@ -5,6 +5,17 @@ All notable changes to the Trim website are documented here. Format: [Keep a Cha
 ## [Unreleased]
 
 ### Added
+- Founding-salon waitlist (pre-launch): `/waitlist` page ("Join the waitlist. Be a founding salon."), offer line, card note and a "Trial terms" disclosure that `/waitlist#terms` opens directly; form with salon name, owner name, email (required), optional Indian mobile, consent and a `website` honeypot; success, 422, 429 (Retry-After), 409 `WAITLIST_CLOSED`, 5xx and network states. Copy and terms in `src/content/founding-terms.ts`.
+- Contract use: new BFF route `/api/waitlist` calls the new API endpoints `GET /v1/waitlist/status` and `POST /v1/waitlist` (`{salonName, ownerName, email, phone?, consent:true, website:"", source:"website"}`) with `X-Trim-BFF-Key` / `X-Trim-Client-IP`. Mock API supports both (emails with `closed`/`ratelimit`/`servererror`/`invalid` simulate errors).
+- `NEXT_PUBLIC_WAITLIST_MODE` (default `1`): pre-launch switch. In waitlist mode `/register` redirects to `/waitlist` (307), `/api/auth/register` answers 409 `WAITLIST_MODE`, and every "Register your salon" CTA becomes "Join the waitlist" with "Get notified when Trim is ready." under it. `0` restores the registration flow for launch day.
+- Tests: waitlist schema, form (validation, success, 409, 429, 422, closed status, axe), Trial terms auto-open on `#terms`, BFF route (headers, validation, honeypot, pass-through of 409/429/502), register closed in waitlist mode, `/register` redirect.
+
+### Changed
+- Trial copy: removed "14-day trial at Pro level when you register". Founding salons (joined the waitlist before launch) get 2 months of Starter free from first login after launch (card required to start, card only for now); salons that join after launch get the standard 14-day trial. Pricing shows "Prices apply from launch."; refund and cancellation notice updated to match.
+- Removed location wording ("Search nearby salons", "Indian salons" in metadata).
+- `.form-row` aligns fields to the top (an input no longer stretches when its neighbour has a hint).
+
+### Added
 - Admin overview: active users (DAU, WAU, MAU with customer/salon split), stickiness (DAU/MAU, one decimal, em dash when MAU is 0) and a 30-day DAU bar chart in plain SVG with a screen-reader table. Reads the optional `activeUsers` field of `GET /admin/stats` and hides the section when an older API omits it; missing days are filled with 0. Mock fixture included.
 
 ### Security

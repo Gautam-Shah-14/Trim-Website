@@ -31,7 +31,13 @@ export const POLICIES: Policy[] = [
     updated: UPDATED,
     intro: "This notice covers Trim salon subscriptions. It does not cover what you pay a salon for services; that is between you and the salon.",
     sections: [
-      { h: "Free trial", p: ["New salons get 14 days at Pro level. You pay nothing during the trial unless you choose to subscribe. You can stop using Trim at any time."] },
+      {
+        h: "Free trial",
+        p: [
+          "Founding salons (salons that joined the waitlist before launch) get 2 months of Starter free, starting from their first login after launch. Salons that join after launch get the standard 14-day trial.",
+          "To start a trial you add a card for automatic payments. Razorpay makes a small verification charge and refunds it automatically. You pay nothing else during the trial. If you cancel from your dashboard before the trial ends, you are not charged. You can stop using Trim at any time.",
+        ],
+      },
       { h: "Cancelling", ul: ["Cancel from the owner portal. It takes effect at the end of the current billing period, and you keep full access until then.", "After that the salon becomes read-only: no new bookings or bills, and it is hidden from customers. You can still view and export your data.", "You are not charged again after you cancel."] },
       {
         h: "Refunds",

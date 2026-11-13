@@ -134,6 +134,12 @@ Implementation (`src/lib/upstream-headers.ts`, `src/lib/server/upstream.ts`): th
 - Account locks (429 with `details.lockedUntil`) show the unlock time. Generic codes (`FORBIDDEN`, `PLAN_LIMIT`, `SUBSCRIPTION_INACTIVE`, `INTERNAL`, 5xx, conflict reasons) map to plain messages in `errorMessage()`.
 - List calls ask for `limit=100`; if `meta.nextCursor` is present the UI says it is showing the first 100 (no pager yet).
 
+## Founding-salon waitlist (pre-launch flag)
+
+`src/lib/launch.ts` (`isWaitlistMode()`, env `NEXT_PUBLIC_WAITLIST_MODE`, default `1`) gates the salon CTAs. `WaitlistCta` renders "Join the waitlist" plus "Get notified when Trim is ready." in waitlist mode, and the original register link otherwise; Header, Footer, home, for-salons, pricing, login and portal use it or the flag. Registration is closed three ways in waitlist mode: a 307 `/register` to `/waitlist` redirect in `next.config.ts`, a `redirect()` in the register page, and a 409 `WAITLIST_MODE` from `/api/auth/register` (the API remains the real authority).
+
+`/waitlist` = `TrialTerms` (native `<details id="terms">`, opened by a client effect when the hash is `#terms`) + `WaitlistForm` (client zod validation with `waitlistSchema`, aria-live result region, focus moves to the success heading, Retry-After disables submit) + a pricing summary. The browser posts to `/api/waitlist` (dedicated route handler, not the generic proxy): same-origin check, 8 KB body cap, `waitlistSchema` re-validation (422 with `details`), honeypot hits answered with a fake 201 without calling the API, then `callUpstream` (BFF key + client IP). `GET /api/waitlist` maps to `GET /v1/waitlist/status`. Copy lives in `src/content/founding-terms.ts`.
+
 ## Legal links
 
 `src/lib/legal.ts` is the single source for the TokenBurners terms, privacy and cookies URLs. The footer, register consent, checkout consent, notice pages and contact page all read from it. `next.config.ts` turns `/legal/terms|privacy|cookies` into permanent (308) redirects. The sitemap lists only pages hosted here.

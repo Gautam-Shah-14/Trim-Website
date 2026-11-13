@@ -82,6 +82,31 @@ export const contactSchema = z
   .strict();
 export type ContactInput = z.infer<typeof contactSchema>;
 
+/** Indian mobile only: 10 digits starting 6-9, with optional +91 / 91 / 0 prefix; normalised to +91XXXXXXXXXX. */
+export const indianMobile = z
+  .string()
+  .trim()
+  .transform((v) => v.replace(/[\s()-]/g, "").replace(/^(\+91|91|0)(?=[6-9]\d{9}$)/, ""))
+  .pipe(z.string().regex(/^[6-9]\d{9}$/, "Enter a 10-digit Indian mobile number"))
+  .transform((v) => `+91${v}`);
+
+/**
+ * Founding-salon waitlist (POST /waitlist). Same limits as the API; the API stays the authority.
+ * `website` is the honeypot: the browser sends it as typed, the BFF drops filled-in submissions.
+ */
+export const waitlistSchema = z
+  .object({
+    salonName: text(2, 80, "Salon name"),
+    ownerName: text(2, 80, "Owner name"),
+    email,
+    phone: optionalBlank(indianMobile),
+    consent: z.literal(true, { error: "Please tick the box so we can message you when Trim is ready" }),
+    website: z.string().max(200).default(""),
+    source: z.literal("website").default("website"),
+  })
+  .strict();
+export type WaitlistInput = z.infer<typeof waitlistSchema>;
+
 export const checkoutSchema = z
   .object({ planCode: z.enum(["starter", "pro"]), interval: z.enum(["monthly", "annual"]) })
   .strict();

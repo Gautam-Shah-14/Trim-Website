@@ -1,5 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
+import { WAITLIST_CTA } from "@/content/founding-terms";
+import { isWaitlistMode } from "@/lib/launch";
 import { LEGAL_LIST } from "@/lib/legal";
 import { NAV, POLICY_LINKS, SITE } from "@/lib/site";
 
@@ -24,7 +26,9 @@ export function Footer() {
               {NAV.filter((n) => n.href !== "/").map((n) => (
                 <li key={n.href}><Link href={n.href}>{n.label}</Link></li>
               ))}
-              <li><Link href="/register">Register your salon</Link></li>
+              {isWaitlistMode()
+                ? <li><Link href={WAITLIST_CTA.href}>{WAITLIST_CTA.label}</Link></li>
+                : <li><Link href="/register">Register your salon</Link></li>}
               <li><Link href="/login">Owner sign in</Link></li>
             </ul>
           </div>

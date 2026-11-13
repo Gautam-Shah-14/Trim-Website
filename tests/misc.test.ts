@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { parseDownloads, safeDownloadUrl } from "@/lib/downloads";
 import { parsePublicEnv, parseServerEnv } from "@/lib/env";
 import { mockHandle } from "@/lib/mock/handler";
@@ -132,9 +132,19 @@ describe("copy and legal wording", () => {
     expect(LEGAL_LINKS.cookies.url).toBe("https://tokenburners.co.in/legal/cookies-notice");
   });
   it("old Trim legal routes are permanent redirects to those pages", async () => {
-    const redirects = await nextConfig.redirects!();
+    const redirects = (await nextConfig.redirects!()).filter((r) => r.source.startsWith("/legal/"));
     expect(redirects).toHaveLength(3);
     for (const r of LEGAL_REDIRECTS) expect(redirects).toContainEqual({ ...r, permanent: true });
     expect(redirects.map((r) => r.source).sort()).toEqual(["/legal/cookies", "/legal/privacy", "/legal/terms"]);
+  });
+  it("pre-launch: /register temporarily redirects to /waitlist; launch flag 0 removes it", async () => {
+    const all = await nextConfig.redirects!();
+    expect(all).toContainEqual({ source: "/register", destination: "/waitlist", permanent: false });
+    vi.stubEnv("NEXT_PUBLIC_WAITLIST_MODE", "0");
+    try {
+      expect((await nextConfig.redirects!()).some((r) => r.source === "/register")).toBe(false);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });

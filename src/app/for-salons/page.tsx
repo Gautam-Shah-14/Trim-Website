@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHero } from "@/components/PageHero";
+import { WaitlistCta } from "@/components/WaitlistCta";
 import { DesktopDashboard, SalonScanPhone } from "@/components/Mockups";
 import { CalendarIcon, ChartIcon, QrIcon, ReceiptIcon, ScissorsIcon, UsersIcon } from "@/components/Icons";
 
 export const metadata: Metadata = {
   title: "For salons",
-  description: "Bookings, QR check-in, billing, staff roles and analytics for Indian salons. Compare Trim Starter and Pro.",
+  description: "Bookings, QR check-in, billing, staff roles and analytics for salons. Compare Trim Starter and Pro.",
   alternates: { canonical: "/for-salons" },
 };
 
@@ -73,7 +74,7 @@ export default function ForSalonsPage() {
           </p>
           <div className="btn-row" style={{ justifyContent: "center", marginTop: 24 }}>
             <Link href="/pricing" className="btn btn-primary">Compare plans</Link>
-            <Link href="/register" className="btn btn-secondary">Register your salon</Link>
+            <WaitlistCta className="btn btn-secondary" />
           </div>
         </div>
       </section>

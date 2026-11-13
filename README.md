@@ -27,6 +27,14 @@ Mock logins (password for all: `Trim1234`):
 
 In mock mode "Subscribe with Razorpay" skips the real Checkout and the fake backend activates the subscription after two polls, so the polling path is exercised.
 
+## Founding-salon waitlist (pre-launch)
+
+While `NEXT_PUBLIC_WAITLIST_MODE=1` (default) every salon CTA reads "Join the waitlist" and goes to `/waitlist` (form + trial terms; `/waitlist#terms` opens the terms). The form posts to the BFF route `/api/waitlist`, which validates with zod, drops honeypot hits and calls `POST /v1/waitlist` (and `GET /v1/waitlist/status`) with `X-Trim-BFF-Key` and `X-Trim-Client-IP`.
+
+- Mock mode (`npm run dev:mock`, or `NEXT_PUBLIC_USE_MOCK=1`): every join succeeds; an email containing `closed` gives 409 `WAITLIST_CLOSED`, `ratelimit` gives 429 (Retry-After 30), `servererror` gives 500, `invalid` gives a 422 on the email field.
+- Real API: `NEXT_PUBLIC_USE_MOCK=0` and `NEXT_PUBLIC_API_BASE_URL=http://localhost:4000/v1` (or the deployed API) in `.env.local`; `BFF_SHARED_SECRET` must match the API.
+- Launch day: set `NEXT_PUBLIC_WAITLIST_MODE=0` and rebuild.
+
 ## Scripts
 
 | Script | What it does |
@@ -47,6 +55,7 @@ All configuration comes from environment variables, validated with zod at server
 | `NEXT_PUBLIC_SITE_URL` | public | no (default `http://localhost:3000`) | Canonical origin for metadata, sitemap, JSON-LD. Production: `https://trim.tokenburners.co.in` |
 | `NEXT_PUBLIC_API_BASE_URL` | public | when not mocking | Trim API base URL including `/v1`. Only the server-side BFF calls it |
 | `NEXT_PUBLIC_USE_MOCK` | public | no (default `0`) | `1` serves all API calls from fixtures |
+| `NEXT_PUBLIC_WAITLIST_MODE` | public | no (default `1`) | `1` = pre-launch: founding-salon waitlist at `/waitlist`, `/register` redirects there (307), no "Register" CTAs, `/api/auth/register` answers 409. `0` = launch day: registration flow and CTAs come back. Build-time value: flipping it needs a rebuild |
 | `SESSION_SECRET` | **server secret** | **yes in production** (min 32 chars) | HMAC key that signs the non-secret session-context cookie |
 | `BFF_SHARED_SECRET` | **server secret** | **yes in production** (min 24 chars) | Shared with the API. Sent as `X-Trim-BFF-Key` on every upstream call so the API trusts `X-Trim-Client-IP` (per-visitor rate limiting). Never reaches the browser, never logged |
 | `COOKIE_SECURE` | server | no (default `1`) | Set `0` only for plain-http local testing |
@@ -60,6 +69,7 @@ src/
   app/                 routes: / , for-salons, pricing, register, login, contact, download,
                        legal/[slug], portal, admin, sitemap, robots, api/auth/*, api/proxy/[...path]
   components/          Header, Footer, Mockups (CSS/SVG phones + desktop), PricingView, forms, Portal, Admin
+  content/founding-terms.ts  waitlist copy and the founding-salon trial terms (edit wording here only)
   content/policies.ts  the four short Trim notices (refund and cancellation, payments, AI suggestions, reviews)
   lib/legal.ts         the ONE constant holding the TokenBurners legal URLs (terms, privacy, cookies)
   lib/                 api-client (browser), validators (zod), pricing, razorpay, env, mock/ , server/ (BFF)

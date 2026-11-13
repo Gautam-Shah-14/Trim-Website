@@ -3,6 +3,7 @@ import { registerOwnerSchema, toRegisterOwnerPayload, fieldErrors } from "@/lib/
 import { callUpstream, errorJson } from "@/lib/server/upstream";
 import { clientIp } from "@/lib/server/auth";
 import { isSameOrigin, setCtxCookie, setTokenCookies } from "@/lib/server/session";
+import { isWaitlistMode } from "@/lib/launch";
 import type { AuthResult } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -17,6 +18,13 @@ function bad(status: number, code: string, message: string, details?: { field: s
  */
 export async function POST(req: NextRequest) {
   if (!isSameOrigin(req)) return bad(403, "FORBIDDEN", "Cross-origin request blocked.");
+  // Pre-launch: salons join the waitlist instead of registering (NEXT_PUBLIC_WAITLIST_MODE=1).
+  if (isWaitlistMode()) {
+    return NextResponse.json(
+      { error: { code: "CONFLICT", message: "Trim is not open for registration yet. Join the waitlist instead.", reason: "WAITLIST_MODE" } },
+      { status: 409 },
+    );
+  }
   let raw: unknown;
   try {
     raw = await req.json();

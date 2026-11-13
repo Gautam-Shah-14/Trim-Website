@@ -4,6 +4,9 @@ import { CustomerPhone, CustomerQrPhone, DesktopDashboard, SalonScanPhone } from
 import {
   CalendarIcon, ChartIcon, FaceIcon, QrIcon, ReceiptIcon, ShieldIcon, UsersIcon, WalletIcon,
 } from "@/components/Icons";
+import { WaitlistCta } from "@/components/WaitlistCta";
+import { FOUNDING } from "@/content/founding-terms";
+import { isWaitlistMode } from "@/lib/launch";
 import { SITE } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -22,6 +25,7 @@ const features = [
 ];
 
 export default function HomePage() {
+  const waitlist = isWaitlistMode();
   return (
     <>
       <section className="hero">
@@ -35,10 +39,16 @@ export default function HomePage() {
               Trim is a booking and salon-operations platform. Customers find a salon, get a hairstyle idea from their own phone and book in a few taps. Salons run the day from an app, and from a desktop dashboard on Pro.
             </p>
             <div className="btn-row">
-              <Link href="/register" className="btn btn-primary">Register your salon</Link>
+              <WaitlistCta />
               <Link href="/pricing" className="btn btn-secondary">See pricing</Link>
             </div>
-            <p className="hero-note">14-day trial at Pro level when you register. Salon accounts are reviewed before they go live.</p>
+            {waitlist ? (
+              <p className="hero-note">
+                {FOUNDING.offer} {FOUNDING.cardNote} <Link href="/waitlist#terms">Trial terms</Link>
+              </p>
+            ) : (
+              <p className="hero-note">Every new salon starts with a 14-day trial. Salon accounts are reviewed before they go live.</p>
+            )}
           </div>
           <div aria-hidden={false}>
             <div className="mock-stage float">
@@ -83,7 +93,7 @@ export default function HomePage() {
             <div>
               <h3 style={{ marginBottom: 20 }}>For customers</h3>
               <ol className="steps">
-                <li><strong>Find a salon</strong><span className="muted">Search nearby salons and see their services, staff and reviews.</span></li>
+                <li><strong>Find a salon</strong><span className="muted">Search salons and see their services, staff and reviews.</span></li>
                 <li><strong>Try Style Studio</strong><span className="muted">Take a photo, get a face-shape based hairstyle suggestion on your device, then book that style.</span></li>
                 <li><strong>Book and show your QR</strong><span className="muted">Pick a stylist and time, confirm, and show the QR when you arrive. Pay the salon directly.</span></li>
               </ol>
@@ -91,7 +101,11 @@ export default function HomePage() {
             <div>
               <h3 style={{ marginBottom: 20 }}>For salons</h3>
               <ol className="steps">
-                <li><strong>Register</strong><span className="muted">Create your owner account and salon. We review it, then you go live.</span></li>
+                {waitlist ? (
+                  <li><strong>Join the waitlist</strong><span className="muted">Leave your details now. When Trim launches, create your owner account and salon. We review it, then you go live.</span></li>
+                ) : (
+                  <li><strong>Create your account</strong><span className="muted">Create your owner account and salon. We review it, then you go live.</span></li>
+                )}
                 <li><strong>Set up</strong><span className="muted">Choose services from a starter catalogue and set your own prices, durations and staff.</span></li>
                 <li><strong>Run the day</strong><span className="muted">Scan to check in, take walk-ins, complete bookings and bill in a few taps.</span></li>
               </ol>
@@ -147,11 +161,18 @@ export default function HomePage() {
         <div className="container">
           <div className="card" style={{ background: "var(--amber)", color: "var(--on-amber)", borderColor: "transparent", padding: "clamp(28px, 5vw, 56px)" }}>
             <h2 id="cta-h" style={{ color: "var(--on-amber)" }}>Ready to try Trim at your salon?</h2>
-            <p style={{ maxWidth: "56ch", marginTop: 12 }}>
-              Register in a couple of minutes. Starter is ₹599 a month and Pro is ₹1,299 a month, and every new salon starts with a 14-day trial at Pro level.
-            </p>
+            {waitlist ? (
+              <p style={{ maxWidth: "60ch", marginTop: 12 }}>
+                Starter is ₹599 a month and Pro is ₹1,299 a month. {FOUNDING.pricesFromLaunch} {FOUNDING.trialsExplained} {FOUNDING.cardNote}{" "}
+                <Link href="/waitlist#terms" style={{ color: "var(--on-amber)", textDecoration: "underline" }}>Trial terms</Link>
+              </p>
+            ) : (
+              <p style={{ maxWidth: "56ch", marginTop: 12 }}>
+                Register in a couple of minutes. Starter is ₹599 a month and Pro is ₹1,299 a month, and every new salon starts with a 14-day trial.
+              </p>
+            )}
             <div className="btn-row">
-              <Link href="/register" className="btn" style={{ background: "var(--on-amber)", color: "#fff" }}>Register your salon</Link>
+              <WaitlistCta className="btn" style={{ background: "var(--on-amber)", color: "#fff" }} noteStyle={{ color: "var(--on-amber)" }} />
               <Link href="/contact" className="btn" style={{ borderColor: "var(--on-amber)", color: "var(--on-amber)" }}>Talk to us first</Link>
             </div>
           </div>

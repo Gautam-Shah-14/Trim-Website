@@ -4,6 +4,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { WAITLIST_CTA } from "@/content/founding-terms";
+import { isWaitlistMode } from "@/lib/launch";
 import { NAV } from "@/lib/site";
 import { CloseIcon, MenuIcon, MoonIcon, SunIcon } from "./Icons";
 
@@ -39,6 +41,10 @@ export function Header() {
     setOpen(false);
   }, [pathname]);
 
+  // Pre-launch the salon CTA is the founding-salon waitlist; on launch day (flag 0) it is registration again.
+  const cta = isWaitlistMode()
+    ? { href: WAITLIST_CTA.href, short: WAITLIST_CTA.label, long: WAITLIST_CTA.label }
+    : { href: "/register", short: "Register salon", long: "Register your salon" };
   const current = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href)) ? "page" : undefined;
 
   return (
@@ -56,7 +62,7 @@ export function Header() {
         <div className="header-actions">
           <ThemeToggle />
           <Link href="/login" className="btn btn-secondary btn-sm desktop-only">Sign in</Link>
-          <Link href="/register" className="btn btn-primary btn-sm hide-xs">Register salon</Link>
+          <Link href={cta.href} className="btn btn-primary btn-sm hide-xs">{cta.short}</Link>
           <button
             type="button" className="icon-btn menu-btn" aria-expanded={open} aria-controls="mobile-nav"
             aria-label={open ? "Close menu" : "Open menu"} onClick={() => setOpen((o) => !o)}
@@ -70,7 +76,7 @@ export function Header() {
           {NAV.map((n) => (
             <Link key={n.href} href={n.href} aria-current={current(n.href)}>{n.label}</Link>
           ))}
-          <Link href="/register" aria-current={current("/register")}>Register your salon</Link>
+          <Link href={cta.href} aria-current={current(cta.href)}>{cta.long}</Link>
           <Link href="/login" aria-current={current("/login")}>Sign in</Link>
         </nav>
       )}
