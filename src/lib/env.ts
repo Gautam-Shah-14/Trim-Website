@@ -11,6 +11,8 @@ const publicSchema = z.object({
   NEXT_PUBLIC_USE_MOCK: z.enum(["0", "1"]).default("0"),
   /** "1" (default) = pre-launch founding-salon waitlist, registration closed; "0" = registration open. */
   NEXT_PUBLIC_WAITLIST_MODE: z.enum(["0", "1"]).default("1"),
+  /** Cloudflare Turnstile site key (public). Empty = widget hidden, no token sent. */
+  NEXT_PUBLIC_TURNSTILE_SITE_KEY: z.string().default(""),
 });
 
 const serverSchema = z.object({

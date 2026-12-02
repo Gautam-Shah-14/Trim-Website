@@ -2,11 +2,55 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { ApiError, api, errorMessage } from "@/lib/api-client";
 import { fieldErrors, registerOwnerSchema } from "@/lib/validators";
 import { LEGAL_LINKS } from "@/lib/legal";
 import { Field } from "./Field";
+
+const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "";
+
+declare global {
+  interface Window { turnstile?: { render(el: HTMLElement, opts: Record<string, unknown>): string; reset(id: string): void; remove(id: string): void } }
+}
+
+function useTurnstile() {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const widgetId = useRef<string | null>(null);
+  const tokenRef = useRef("");
+  const [ready, setReady] = useState(!TURNSTILE_SITE_KEY);
+
+  useEffect(() => {
+    if (!TURNSTILE_SITE_KEY) return;
+    const existing = document.querySelector<HTMLScriptElement>('script[src*="challenges.cloudflare.com/turnstile"]');
+    if (!existing) {
+      const s = document.createElement("script");
+      s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+      s.async = true;
+      document.head.appendChild(s);
+    }
+    const interval = setInterval(() => {
+      if (window.turnstile && containerRef.current && !widgetId.current) {
+        widgetId.current = window.turnstile.render(containerRef.current, {
+          sitekey: TURNSTILE_SITE_KEY,
+          callback: (token: string) => { tokenRef.current = token; setReady(true); },
+          "expired-callback": () => { tokenRef.current = ""; setReady(false); },
+          "error-callback": () => { tokenRef.current = ""; setReady(false); },
+        });
+        clearInterval(interval);
+      }
+    }, 200);
+    return () => clearInterval(interval);
+  }, []);
+
+  const reset = useCallback(() => {
+    tokenRef.current = "";
+    setReady(false);
+    if (widgetId.current && window.turnstile) window.turnstile.reset(widgetId.current);
+  }, []);
+
+  return { containerRef, getToken: () => tokenRef.current, ready, reset, enabled: !!TURNSTILE_SITE_KEY };
+}
 
 type Values = {
   fullName: string; phone: string; email: string; password: string; confirmPassword: string;
@@ -35,6 +79,7 @@ export function RegisterForm() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const turnstile = useTurnstile();
 
   const set = <K extends keyof Values>(k: K, val: Values[K]) => setV((p) => ({ ...p, [k]: val }));
   const bind = (k: Exclude<keyof Values, "acceptTerms">) => ({
@@ -64,7 +109,8 @@ export function RegisterForm() {
     setBusy(true);
     try {
       // The BFF re-validates, calls POST /auth/register-owner, then signs the owner in.
-      const res = await api<{ signedIn: boolean }>("register", { method: "POST", body: parsed.data, prefix: "/api/auth" });
+      const turnstileToken = turnstile.getToken();
+      const res = await api<{ signedIn: boolean }>("register", { method: "POST", body: { ...parsed.data, turnstileToken: turnstileToken || undefined }, prefix: "/api/auth" });
       router.push(res.signedIn ? "/portal?welcome=1" : "/login?registered=1");
     } catch (err) {
       if (err instanceof ApiError && err.details.length) {
@@ -74,6 +120,7 @@ export function RegisterForm() {
       }
       setFormError(errorMessage(err));
       setBusy(false);
+      turnstile.reset();
     }
   }
 
@@ -124,7 +171,9 @@ export function RegisterForm() {
         {errors.acceptTerms && <span id="terms-err" className="error" role="alert">{errors.acceptTerms}</span>}
       </div>
 
-      <button type="submit" className="btn btn-primary btn-block" disabled={busy}>
+      {turnstile.enabled && <div ref={turnstile.containerRef} style={{ marginTop: 8 }} />}
+
+      <button type="submit" className="btn btn-primary btn-block" disabled={busy || !turnstile.ready}>
         {busy ? "Creating your account..." : "Create account and start trial"}
       </button>
       <p className="small muted">

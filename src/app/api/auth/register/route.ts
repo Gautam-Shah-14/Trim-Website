@@ -37,7 +37,8 @@ export async function POST(req: NextRequest) {
     return bad(422, "VALIDATION_FAILED", "Please check the highlighted fields.", Object.entries(fe).map(([field, issue]) => ({ field, issue })));
   }
 
-  const reg = await callUpstream({ method: "POST", path: "auth/register-owner", body: toRegisterOwnerPayload(parsed.data), ip: clientIp(req) });
+  const turnstileToken = typeof (raw as Record<string, unknown>)?.turnstileToken === "string" ? (raw as Record<string, unknown>).turnstileToken : undefined;
+  const reg = await callUpstream({ method: "POST", path: "auth/register-owner", body: { ...toRegisterOwnerPayload(parsed.data), ...(turnstileToken ? { turnstileToken } : {}) }, ip: clientIp(req) });
   const data = (reg.json as { data?: AuthResult } | null)?.data;
   if (reg.status >= 300 || !data) return NextResponse.json(reg.json, { status: reg.status, headers: reg.headers });
 
